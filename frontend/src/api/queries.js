@@ -246,6 +246,10 @@ export const useGeoData = () => {
     },
     staleTime: CACHE_TIMES.MAP_GEO.staleTime,
     gcTime: CACHE_TIMES.MAP_GEO.gcTime,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 4000),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 };
 

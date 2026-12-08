@@ -84,8 +84,11 @@ const KeyFeaturesSection = () => {
     if (!trackRef.current) return;
     const slides = trackRef.current.children;
     if (slides[idx]) {
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       slides[idx].scrollIntoView({
-        behavior: 'smooth',
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
         block: 'nearest',
         inline: 'start',
       });
@@ -162,7 +165,7 @@ const KeyFeaturesSection = () => {
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              <span className={`text-[10px] font-mono ${activeIndex === idx ? 'text-cyan-300' : 'text-slate-400'}`}>
+              <span className={`text-[10px] font-mono ${activeIndex === idx ? 'text-cyan-200' : 'text-slate-600'}`}>
                 0{idx + 1}
               </span>
               <span>{f.tag}</span>
@@ -175,7 +178,9 @@ const KeyFeaturesSection = () => {
           <div
             ref={trackRef}
             onScroll={handleScroll}
-            className="flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 -mx-4 pb-3 pt-1 no-scrollbar"
+            tabIndex={0}
+            aria-label="Key governance features carousel"
+            className="flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 -mx-4 pb-3 pt-1 no-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] rounded"
             style={{
               scrollSnapType: 'x mandatory',
               touchAction: 'pan-y',
@@ -208,17 +213,23 @@ const KeyFeaturesSection = () => {
           </div>
 
           {/* Pagination Indicators on Mobile */}
-          <div className="flex items-center justify-center gap-1.5 pt-2 pb-1" aria-hidden="true">
-            {features.map((_, idx) => (
+          <div className="flex items-center justify-center gap-1 pt-2 pb-1">
+            {features.map((f, idx) => (
               <button
-                key={idx}
+                key={f.tag}
                 type="button"
                 onClick={() => scrollToIndex(idx)}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  activeIndex === idx ? 'w-6 bg-[#123b63]' : 'w-1.5 bg-slate-300'
-                }`}
-                aria-label={`Go to feature ${idx + 1}`}
-              />
+                aria-current={activeIndex === idx ? 'true' : undefined}
+                aria-label={`Go to feature ${idx + 1}: ${f.title}`}
+                className="min-w-6 min-h-6 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] rounded"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    activeIndex === idx ? 'w-6 bg-[#123b63]' : 'w-1.5 bg-slate-400'
+                  }`}
+                />
+              </button>
             ))}
           </div>
         </div>

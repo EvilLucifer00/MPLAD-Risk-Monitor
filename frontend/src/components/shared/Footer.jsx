@@ -39,24 +39,24 @@ export const Footer = () => {
           <p className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-2.5">
             Public Transparency
           </p>
-          <ul className="space-y-1.5 text-xs text-slate-300">
+          <ul className="space-y-1 text-xs text-slate-300">
             <li>
-              <Link to="/about" className="hover:text-white transition-colors">
+              <Link to="/about" className="inline-flex items-center min-h-[26px] py-0.5 hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                 About the SIH Project
               </Link>
             </li>
             <li>
-              <Link to="/data-sources" className="hover:text-white transition-colors">
+              <Link to="/data-sources" className="inline-flex items-center min-h-[26px] py-0.5 hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                 Data Sources & Integrity
               </Link>
             </li>
             <li>
-              <Link to="/methodology" className="hover:text-white transition-colors">
+              <Link to="/methodology" className="inline-flex items-center min-h-[26px] py-0.5 hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                 Risk Methodology & Heuristics
               </Link>
             </li>
             <li>
-              <Link to="/#geospatial-map" className="hover:text-white transition-colors">
+              <Link to="/#geospatial-map" className="inline-flex items-center min-h-[26px] py-0.5 hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                 Constituency Risk Map
               </Link>
             </li>
@@ -68,13 +68,13 @@ export const Footer = () => {
           <p className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-2.5">
             Official Portals & Resources
           </p>
-          <ul className="space-y-1.5 text-xs text-slate-300">
+          <ul className="space-y-1 text-xs text-slate-300">
             <li>
               <a
                 href="https://mplads.gov.in"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-white transition-colors"
+                className="inline-flex items-center min-h-[26px] py-0.5 hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Official MoSPI MPLADS Portal
               </a>
@@ -84,7 +84,7 @@ export const Footer = () => {
                 href="https://www.india.gov.in"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-white transition-colors"
+                className="inline-flex items-center min-h-[26px] py-0.5 hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 National Portal of India
               </a>
@@ -92,7 +92,7 @@ export const Footer = () => {
             <li>
               <a
                 href="/llms.txt"
-                className="hover:text-white transition-colors"
+                className="inline-flex items-center min-h-[26px] py-0.5 hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 AI System Context (llms.txt)
               </a>
@@ -100,7 +100,7 @@ export const Footer = () => {
             <li>
               <Link
                 to="/login"
-                className="hover:text-white transition-colors"
+                className="inline-flex items-center min-h-[26px] py-0.5 hover:text-white transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Evaluator Demo Login
               </Link>

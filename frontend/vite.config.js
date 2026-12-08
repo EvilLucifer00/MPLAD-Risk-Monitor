@@ -1,76 +1,72 @@
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
-import tailwindcss from "@tailwindcss/vite";
-
-function nonRenderBlockingCssPlugin() {
-  return {
-    name: 'non-render-blocking-css',
-    apply: 'build',
-    enforce: 'post',
-    transformIndexHtml(html) {
-      return html.replace(
-        /<link rel="stylesheet" crossorigin href="(\/assets\/index-[^"]+\.css)">/g,
-        '<link rel="preload" as="style" href="$1">\n    <link rel="stylesheet" href="$1" media="print" onload="this.media=\'all\'">\n    <noscript><link rel="stylesheet" href="$1"></noscript>'
-      );
-    }
-  };
-}
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss(), nonRenderBlockingCssPlugin()],
+export default defineConfig(({ isSsrBuild }) => ({
+  plugins: [react(), tailwindcss()],
   server: {
     headers: {
-      'Link': '</.well-known/ai-catalog.json>; rel="ai-catalog", </.well-known/ard.json>; rel="ard"',
-      'Cache-Control': 'no-cache, no-store, must-revalidate'
-    }
+      Link: '</.well-known/ai-catalog.json>; rel="ai-catalog", </.well-known/ard.json>; rel="ard"',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+    },
   },
   preview: {
     headers: {
-      'Link': '</.well-known/ai-catalog.json>; rel="ai-catalog", </.well-known/ard.json>; rel="ard"',
-      'Cache-Control': 'no-cache, no-store, must-revalidate'
-    }
+      Link: '</.well-known/ai-catalog.json>; rel="ai-catalog", </.well-known/ard.json>; rel="ard"',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+    },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            const normalized = id.replace(/\\/g, '/');
-            if (
-              normalized.includes('/react/') ||
-              normalized.includes('/react-dom/') ||
-              normalized.includes('/scheduler/') ||
-              normalized.includes('/react-is/')
-            ) {
-              return 'vendor-react';
-            }
-            if (normalized.includes('react-router') || normalized.includes('@remix-run')) {
-              return 'vendor-router';
-            }
-            if (normalized.includes('zustand') || normalized.includes('@tanstack/react-query')) {
-              return 'vendor-state';
-            }
-            if (normalized.includes('recharts') || normalized.includes('d3-') || normalized.includes('victory-vendor')) {
-              return 'vendor-charts';
-            }
-            if (normalized.includes('leaflet') || normalized.includes('react-leaflet')) {
-              return 'vendor-maps';
-            }
-            if (normalized.includes('framer-motion')) {
-              return 'vendor-motion';
-            }
-            if (normalized.includes('react-icons')) {
-              return 'vendor-icons';
-            }
-          }
-        }
-      }
-    }
-  },
+  build: isSsrBuild
+    ? {}
+    : {
+        rollupOptions: {
+          output: {
+            codeSplitting: {
+              groups: [
+                {
+                  name: 'vendor-react',
+                  test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-is)[\\/]/,
+                  priority: 30,
+                },
+                {
+                  name: 'vendor-router',
+                  test: /[\\/]node_modules[\\/](react-router|@remix-run)/,
+                  priority: 20,
+                },
+                {
+                  name: 'vendor-state',
+                  test: /[\\/]node_modules[\\/](zustand|@tanstack[\\/]react-query)/,
+                  priority: 20,
+                },
+                {
+                  name: 'vendor-charts',
+                  test: /[\\/]node_modules[\\/](recharts|d3-|victory-vendor)/,
+                  priority: 10,
+                },
+                {
+                  name: 'vendor-maps',
+                  test: /[\\/]node_modules[\\/](leaflet|react-leaflet|@react-leaflet)/,
+                  priority: 10,
+                },
+                {
+                  name: 'vendor-motion',
+                  test: /[\\/]node_modules[\\/]framer-motion[\\/]/,
+                  priority: 10,
+                },
+                {
+                  name: 'vendor-icons',
+                  test: /[\\/]node_modules[\\/]react-icons[\\/]/,
+                  priority: 10,
+                },
+              ],
+            },
+          },
+        },
+      },
   test: {
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
-  }
-});
+  },
+}));

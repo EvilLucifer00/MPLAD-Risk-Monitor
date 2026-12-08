@@ -80,5 +80,26 @@ describe('useDialogA11y Hook', () => {
     expect(screen.queryByTestId('modal-container')).not.toBeInTheDocument();
     expect(document.activeElement).toBe(openBtn);
   });
+
+  it('does not steal focus on parent re-renders while the dialog remains open', () => {
+    const { rerender } = render(
+      <div>
+        <button data-testid="trigger-btn">Trigger</button>
+        <TestModal isOpen={true} onClose={() => {}} />
+      </div>
+    );
+
+    const actionBtn = screen.getByTestId('btn-action');
+    actionBtn.focus();
+    expect(document.activeElement).toBe(actionBtn);
+
+    rerender(
+      <div>
+        <button data-testid="trigger-btn">Trigger</button>
+        <TestModal isOpen={true} onClose={() => {}} />
+      </div>
+    );
+    expect(document.activeElement).toBe(actionBtn);
+  });
 });
 

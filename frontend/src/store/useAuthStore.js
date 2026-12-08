@@ -8,16 +8,23 @@ const USER_KEY = 'mplads_auth_user';
 
 let inFlightValidationPromise = null;
 
+function getStorage() {
+  if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+    return window.localStorage;
+  }
+  return null;
+}
+
 /**
  * Zustand Store for Authentication and User Session.
  * Persists auth token, role, and profile in localStorage.
  */
 export const useAuthStore = create((set, get) => ({
-  token: localStorage.getItem(TOKEN_KEY) || null,
-  role: localStorage.getItem(ROLE_KEY) || null, // 'MP' | 'DM'
+  token: getStorage()?.getItem(TOKEN_KEY) || null,
+  role: getStorage()?.getItem(ROLE_KEY) || null, // 'MP' | 'DM'
   user: (() => {
     try {
-      const stored = localStorage.getItem(USER_KEY);
+      const stored = getStorage()?.getItem(USER_KEY);
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -27,30 +34,39 @@ export const useAuthStore = create((set, get) => ({
   error: null,
 
   setAuth: (token, role, user) => {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+    const storage = getStorage();
+    if (storage) {
+      if (token) storage.setItem(TOKEN_KEY, token);
+      else storage.removeItem(TOKEN_KEY);
 
-    if (role) localStorage.setItem(ROLE_KEY, role);
-    else localStorage.removeItem(ROLE_KEY);
+      if (role) storage.setItem(ROLE_KEY, role);
+      else storage.removeItem(ROLE_KEY);
 
-    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
-    else localStorage.removeItem(USER_KEY);
+      if (user) storage.setItem(USER_KEY, JSON.stringify(user));
+      else storage.removeItem(USER_KEY);
+    }
     clearPersistedQueryCache();
 
     set({ token, role, user, error: null });
   },
 
   setUser: (user) => {
-    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
-    else localStorage.removeItem(USER_KEY);
+    const storage = getStorage();
+    if (storage) {
+      if (user) storage.setItem(USER_KEY, JSON.stringify(user));
+      else storage.removeItem(USER_KEY);
+    }
     set({ user });
   },
 
   logout: () => {
+    const storage = getStorage();
     clearPersistedQueryCache();
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(ROLE_KEY);
-    localStorage.removeItem(USER_KEY);
+    if (storage) {
+      storage.removeItem(TOKEN_KEY);
+      storage.removeItem(ROLE_KEY);
+      storage.removeItem(USER_KEY);
+    }
     set({ token: null, role: null, user: null, error: null });
   },
 
@@ -80,7 +96,7 @@ export const useAuthStore = create((set, get) => ({
         }
 
         if (profile) {
-          localStorage.setItem(USER_KEY, JSON.stringify(profile));
+          getStorage()?.setItem(USER_KEY, JSON.stringify(profile));
           set({ user: profile, isLoading: false, error: null });
           return profile;
         } else {

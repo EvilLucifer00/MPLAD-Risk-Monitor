@@ -6,6 +6,8 @@ import { authApi } from "../../api/auth";
 import { useAuthStore } from "../../store/useAuthStore";
 import IndianMonumentsSkyline from "../../components/shared/IndianMonumentsSkyline";
 import EmblemImage from "../../components/shared/EmblemImage";
+import usePageSeo from "../../hooks/usePageSeo";
+import { ROUTE_METADATA } from "../../seo/routeMetadata";
 
 const ROLES = [
   { value: "mp", label: "Member of Parliament (MP)", portal: "Member of Parliament Portal (/mp)", ready: true },
@@ -16,6 +18,7 @@ const ROLES = [
 ];
 
 const LoginPage = () => {
+  usePageSeo(ROUTE_METADATA['/login']);
   const navigate = useNavigate();
   const { token, role, setAuth } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
@@ -23,7 +26,9 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
   const roleDropdownRef = useRef(null);
+  const roleButtonRef = useRef(null);
 
   // Close custom role dropdown on click outside or escape key
   useEffect(() => {
@@ -236,9 +241,9 @@ const LoginPage = () => {
       <header className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 lg:px-12 py-2.5 min-h-14 bg-white/95 backdrop-blur-md border-b border-slate-300 shadow-xs">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
           <button
+            type="button"
             onClick={() => navigate("/")}
             className="flex items-center gap-3 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] rounded cursor-pointer"
-            aria-label="MPLADS Risk Monitor Home"
           >
             <EmblemImage
               width="36"
@@ -258,6 +263,7 @@ const LoginPage = () => {
                 Independent Analytics Prototype • SIH 2026
               </p>
             </div>
+            <span className="sr-only"> — Return Home</span>
           </button>
 
           {/* Right Action: Prototype environment tag */}
@@ -275,9 +281,13 @@ const LoginPage = () => {
           {/* Card */}
           <div className="relative overflow-hidden rounded-xl shadow-lg bg-white border border-slate-300">
             {/* Card top banner — institutional styling matching hero */}
-            <div
-              className="relative px-6 sm:px-8 pt-6 pb-5 bg-cover bg-center bg-mplad-headquarters border-b border-slate-200"
-            >
+            <div className="relative px-6 sm:px-8 pt-6 pb-5 border-b border-slate-200 overflow-hidden bg-[#123b63]">
+              <img
+                src="/images/mplad_headquarters-mobile.webp"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover object-center"
+              />
               <div className="absolute inset-0 bg-gradient-to-tr from-[#0b243d]/95 via-[#123b63]/85 to-black/35" />
               <div className="relative z-10 flex flex-col items-center gap-2.5">
                 <div className="flex items-center gap-2.5 pb-2 border-b border-white/15 w-full justify-center">
@@ -378,9 +388,10 @@ const LoginPage = () => {
                   />
                 </div>
 
-                {/* Role Dropdown (Bounded strictly to container width for mobile screen safety) */}
+                {/* Role Dropdown (Keyboard-accessible listbox bounded to container width) */}
                 <div className="mb-3.5 relative" ref={roleDropdownRef}>
                   <label
+                    id="login-role-label"
                     htmlFor="login-role"
                     className="block text-xs font-bold uppercase tracking-wider text-[#123b63] mb-1"
                   >
@@ -388,19 +399,62 @@ const LoginPage = () => {
                   </label>
                   <div className="relative w-full">
                     <button
+                      ref={roleButtonRef}
                       id="login-role"
                       type="button"
-                      onClick={() => setRoleDropdownOpen((prev) => !prev)}
+                      onClick={() => {
+                        const selectedIdx = ROLES.findIndex((r) => r.value === form.role);
+                        setHighlightedIndex(selectedIdx >= 0 ? selectedIdx : 0);
+                        setRoleDropdownOpen((prev) => !prev);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                          e.preventDefault();
+                          if (!roleDropdownOpen) {
+                            const selectedIdx = ROLES.findIndex((r) => r.value === form.role);
+                            setHighlightedIndex(selectedIdx >= 0 ? selectedIdx : 0);
+                            setRoleDropdownOpen(true);
+                          } else {
+                            setHighlightedIndex((prev) =>
+                              e.key === "ArrowDown"
+                                ? (prev + 1) % ROLES.length
+                                : (prev - 1 + ROLES.length) % ROLES.length
+                            );
+                          }
+                        } else if (e.key === "Home" && roleDropdownOpen) {
+                          e.preventDefault();
+                          setHighlightedIndex(0);
+                        } else if (e.key === "End" && roleDropdownOpen) {
+                          e.preventDefault();
+                          setHighlightedIndex(ROLES.length - 1);
+                        } else if ((e.key === "Enter" || e.key === " ") && roleDropdownOpen) {
+                          e.preventDefault();
+                          const chosen = ROLES[highlightedIndex];
+                          if (chosen) {
+                            setForm((prev) => ({ ...prev, role: chosen.value }));
+                            setError("");
+                          }
+                          setRoleDropdownOpen(false);
+                        } else if (e.key === "Escape" && roleDropdownOpen) {
+                          e.preventDefault();
+                          setRoleDropdownOpen(false);
+                        }
+                      }}
                       aria-haspopup="listbox"
                       aria-expanded={roleDropdownOpen}
-                      className="w-full flex items-center justify-between px-3 py-2 rounded border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:border-[#123b63] focus:ring-1 focus:ring-[#123b63] transition-colors cursor-pointer text-left"
+                      aria-labelledby="login-role-label login-role"
+                      aria-activedescendant={
+                        roleDropdownOpen ? `role-option-${ROLES[highlightedIndex]?.value}` : undefined
+                      }
+                      className="w-full flex items-center justify-between px-3 py-2 rounded border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:border-[#123b63] focus-visible:ring-2 focus-visible:ring-[#123b63] transition-colors cursor-pointer text-left"
                     >
-                      <span className={form.role ? "text-slate-900 font-medium truncate" : "text-slate-400 truncate"}>
+                      <span className={form.role ? "text-slate-900 font-medium truncate" : "text-slate-600 truncate"}>
                         {ROLES.find((r) => r.value === form.role)?.label || "Select administrative role…"}
                       </span>
                       <TbChevronDown
                         size={16}
-                        className={`text-slate-400 shrink-0 ml-2 transition-transform duration-200 ${
+                        aria-hidden="true"
+                        className={`text-slate-600 shrink-0 ml-2 transition-transform duration-200 ${
                           roleDropdownOpen ? "rotate-180" : ""
                         }`}
                       />
@@ -411,24 +465,30 @@ const LoginPage = () => {
                     {roleDropdownOpen && (
                       <div
                         role="listbox"
-                        aria-label="Jurisdiction / Role"
+                        aria-labelledby="login-role-label"
                         className="absolute left-0 right-0 top-full mt-1 w-full max-w-full bg-white border border-slate-300 rounded-lg shadow-xl z-50 py-1 max-h-60 overflow-y-auto no-scrollbar"
                       >
-                        {ROLES.map((r) => {
+                        {ROLES.map((r, idx) => {
                           const isSelected = form.role === r.value;
+                          const isHighlighted = highlightedIndex === idx;
                           return (
                             <div
                               key={r.value}
+                              id={`role-option-${r.value}`}
                               role="option"
                               aria-selected={isSelected}
+                              onMouseEnter={() => setHighlightedIndex(idx)}
                               onClick={() => {
                                 setForm((prev) => ({ ...prev, role: r.value }));
                                 setError("");
                                 setRoleDropdownOpen(false);
+                                roleButtonRef.current?.focus();
                               }}
                               className={`px-3 py-2 text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                                 isSelected
                                   ? "bg-[#123b63] text-white font-semibold"
+                                  : isHighlighted
+                                  ? "bg-slate-100 text-slate-900"
                                   : "text-slate-800 hover:bg-slate-100"
                               }`}
                             >
@@ -438,14 +498,14 @@ const LoginPage = () => {
                                   className={`text-[9.5px] px-1.5 py-0.5 rounded font-mono shrink-0 ${
                                     isSelected
                                       ? "bg-white/20 text-white"
-                                      : "bg-slate-100 text-slate-500 border border-slate-200"
+                                      : "bg-slate-100 text-slate-700 border border-slate-300"
                                   }`}
                                 >
                                   Soon
                                 </span>
                               )}
                               {r.ready && isSelected && (
-                                <IoShieldCheckmark size={14} className="text-cyan-300 shrink-0" />
+                                <IoShieldCheckmark size={14} className="text-cyan-300 shrink-0" aria-hidden="true" />
                               )}
                             </div>
                           );
@@ -488,7 +548,7 @@ const LoginPage = () => {
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
                       }

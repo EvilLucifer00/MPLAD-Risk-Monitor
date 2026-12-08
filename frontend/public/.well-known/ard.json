@@ -1,24 +1,24 @@
 {
   "specVersion": "1.0",
   "host": {
-    "displayName": "Ministry of Statistics and Programme Implementation (MoSPI)",
+    "displayName": "MPLADS Risk Monitor (SIH 2026 Prototype)",
     "identifier": "did:web:mplad-risk-monitor.vercel.app",
     "documentationUrl": "https://mplad-risk-monitor.vercel.app/llms.txt",
     "logoUrl": "https://mplad-risk-monitor.vercel.app/images/emblem.webp"
   },
   "entries": [
     {
-      "identifier": "urn:air:gov.in:mplads:risk-engine",
-      "displayName": "MPLADS AI Anomaly & Risk Engine",
+      "identifier": "urn:air:mplads-risk-monitor:risk-engine",
+      "displayName": "MPLADS Prototype Risk & Anomaly Engine",
       "type": "application/vnd.mcp+json",
       "url": "https://mplad-risk-monitor.vercel.app/#geospatial-map",
-      "description": "AI-driven risk scoring and anomaly detection service for MPLADS projects across 543 Indian parliamentary constituencies.",
+      "description": "Independent SIH 2026 prototype heuristic risk scoring (0-100 scale) and anomaly detection service across 543 Indian parliamentary constituencies using synthetic baseline snapshots.",
       "tags": [
         "governance",
         "mplads",
         "risk-monitoring",
-        "mospi",
-        "india"
+        "sih-2026",
+        "prototype"
       ],
       "capabilities": [
         "RiskScoring",
@@ -28,23 +28,23 @@
       "representativeQueries": [
         "What is the anomaly risk score for Varanasi constituency?",
         "List high risk MPLADS projects in Maharashtra",
-        "Which constituencies have slow expenditure velocity?"
+        "Which constituencies have elevated sanction delays?"
       ],
       "version": "1.0.0",
-      "updatedAt": "2026-11-19T00:00:00Z"
+      "updatedAt": "2026-12-09T00:00:00Z"
     },
     {
-      "identifier": "urn:air:gov.in:mplads:geospatial-analytics",
+      "identifier": "urn:air:mplads-risk-monitor:geospatial-analytics",
       "displayName": "MPLADS Geospatial Analytics Service",
       "type": "application/vnd.mcp+json",
       "url": "https://mplad-risk-monitor.vercel.app/data/india_constituencies_simplified.geojson",
-      "description": "Interactive GIS service providing parliamentary boundary coordinates, fund utilization, and progress metrics for all 543 Lok Sabha seats.",
+      "description": "Public GeoJSON service providing simplified parliamentary boundary coordinates (543 Lok Sabha seats) paired with heuristic prototype risk indicators.",
       "tags": [
         "gis",
         "geospatial",
         "constituencies",
         "lok-sabha",
-        "mapping"
+        "geojson"
       ],
       "capabilities": [
         "GeospatialQuery",
@@ -52,12 +52,12 @@
         "SeatMetrics"
       ],
       "representativeQueries": [
-        "Show MPLADS fund utilization across all 543 parliamentary seats",
-        "Compare project completion rates between states",
-        "Retrieve GIS indicators for South Delhi constituency"
+        "Show heuristic risk distribution across all 543 parliamentary seats",
+        "Compare constituency risk categories across states",
+        "Retrieve GeoJSON properties for South Delhi constituency"
       ],
       "version": "1.0.0",
-      "updatedAt": "2026-11-19T00:00:00Z"
+      "updatedAt": "2026-12-09T00:00:00Z"
     }
   ]
 }

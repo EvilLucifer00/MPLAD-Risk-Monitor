@@ -1,125 +1,173 @@
 /**
- * Automated Accessibility (a11y) Verification Script
- * Uses axe-core inside JSDOM to audit DOM structures and components against WCAG 2.1 AA rules.
+ * Automated Browser Accessibility (a11y) Audit Script
+ * Starts a local HTTP preview server over the production `dist/` build,
+ * opens real rendered public and login routes in Puppeteer across desktop & mobile
+ * viewports, injects axe-core, and evaluates WCAG 2.0/2.1/2.2 A & AA rules.
  */
-const { JSDOM } = require('jsdom');
-const axe = require('axe-core');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const puppeteer = require('puppeteer');
+const axePath = require.resolve('axe-core');
 
-async function runA11yAudit() {
-  console.log('🔍 Running automated WCAG 2.1 AA accessibility audit...\n');
+const DIST_DIR = path.resolve(__dirname, '../dist');
+const ROUTES = ['/', '/about', '/data-sources', '/methodology', '/login'];
+const VIEWPORTS = [
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'mobile', width: 390, height: 844 },
+];
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-  const testCases = [
-    {
-      name: 'Portal Navigation & Shell Layout',
-      html: `
-        <!DOCTYPE html>
-        <html lang="en">
-        <head><title>Portal Shell</title></head>
-        <body>
-          <header role="banner">
-            <nav aria-label="Main Navigation">
-              <a href="/mp" aria-current="page">Dashboard</a>
-              <a href="/mp/projects">My Projects</a>
-            </nav>
-          </header>
-          <main id="main-content" role="main">
-            <h1>MPLADS Risk Monitor</h1>
-            <p>Welcome to the transparent governance portal.</p>
-          </main>
-        </body>
-        </html>
-      `
-    },
-    {
-      name: 'Accessible Dialog / Modal Window',
-      html: `
-        <!DOCTYPE html>
-        <html lang="en">
-        <head><title>Modal Window</title></head>
-        <body>
-          <main>
-            <h1>Projects</h1>
-            <div role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-desc">
-              <h2 id="dialog-title">Sanction Project Proposal</h2>
-              <p id="dialog-desc">Assign an implementing agency to sanction this work.</p>
-              <form>
-                <label for="agency-select">Implementing Agency</label>
-                <select id="agency-select" name="agency">
-                  <option value="PWD">Public Works Department</option>
-                </select>
-                <button type="submit">Confirm Sanction</button>
-                <button type="button">Cancel</button>
-              </form>
-            </div>
-          </main>
-        </body>
-        </html>
-      `
-    },
-    {
-      name: 'Review Status and Risk Badges',
-      html: `
-        <!DOCTYPE html>
-        <html lang="en">
-        <head><title>Badges</title></head>
-        <body>
-          <main>
-            <h1>Project Table</h1>
-            <table>
-              <caption>List of constituency projects and audit status</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Project</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Risk Level</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Solar High-Mast Lighting</td>
-                  <td><span class="badge" aria-label="Status: Sanctioned">Sanctioned</span></td>
-                  <td><span class="badge" aria-label="Risk Level: Low">Low</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </main>
-        </body>
-        </html>
-      `
-    }
-  ];
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.geojson': 'application/geo+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+};
 
-  let totalViolations = 0;
+function startDistServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      try {
+        const reqUrl = new URL(req.url, 'http://127.0.0.1');
+        const pathname = decodeURIComponent(reqUrl.pathname);
+        let filePath = path.join(DIST_DIR, pathname === '/' ? 'index.html' : pathname);
 
-  for (const tc of testCases) {
-    const dom = new JSDOM(tc.html, { runScripts: 'dangerously' });
-    const { document } = dom.window;
+        if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+          filePath = path.join(filePath, 'index.html');
+        } else if (!fs.existsSync(filePath)) {
+          filePath = path.join(DIST_DIR, 'index.html');
+        }
 
-    const results = await axe.run(document.documentElement, {
-      runOnly: {
-        type: 'tag',
-        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+        const buf = fs.readFileSync(filePath);
+        const ext = path.extname(filePath);
+        res.writeHead(200, {
+          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+          'Content-Length': buf.length,
+        });
+        res.end(buf);
+      } catch (err) {
+        res.writeHead(500);
+        res.end(String(err.message));
       }
     });
 
-    if (results.violations.length === 0) {
-      console.log(`  ✅ [PASS] ${tc.name} (0 violations)`);
+    server.listen(0, '127.0.0.1', () => {
+      resolve({ server, baseUrl: `http://127.0.0.1:${server.address().port}` });
+    });
+  });
+}
+
+async function gotoWithRetry(page, url) {
+  await new Promise((r) => setTimeout(r, 150));
+  try {
+    await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+  } catch (err) {
+    if (String(err.message).includes('ERR_ABORTED')) {
+      await page.goto(url, { waitUntil: 'load', timeout: 30000 });
     } else {
-      console.error(`  ❌ [FAIL] ${tc.name} (${results.violations.length} violations):`);
-      results.violations.forEach((v) => {
-        console.error(`     - [${v.impact.toUpperCase()}] ${v.help}: ${v.description}`);
-        v.nodes.forEach((n) => console.error(`       Target: ${n.target.join(', ')}`));
-      });
-      totalViolations += results.violations.length;
+      throw err;
     }
   }
+}
 
-  console.log('\n───────────────────────────────────────────────────');
-  if (totalViolations === 0) {
-    console.log('🎉 Accessibility Audit Complete: All checks passed with 0 violations!');
+async function runA11yAudit() {
+  if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
+    console.error('❌ Production build not found in dist/. Run "npm run build" before "npm run lint:a11y".');
+    process.exit(1);
+  }
+
+  console.log('🔍 Running browser axe-core WCAG 2.0/2.1/2.2 A/AA audit on rendered dist/ routes...\n');
+  console.log('ℹ️  Note: Protected portal routes (/mp/*, /da/*) require live backend auth and are excluded.\n');
+
+  const { server, baseUrl } = await startDistServer();
+  const browser = await puppeteer.launch({ headless: true });
+
+  const impactTotals = { critical: 0, serious: 0, moderate: 0, minor: 0 };
+  let totalViolationRules = 0;
+  let overflowCount = 0;
+
+  try {
+    for (const vp of VIEWPORTS) {
+      console.log(`── Viewport: ${vp.name} (${vp.width}×${vp.height}) ──`);
+      for (const route of ROUTES) {
+        const page = await browser.newPage();
+        await page.setViewport({ width: vp.width, height: vp.height });
+        await gotoWithRetry(page, `${baseUrl}${route}`);
+        await new Promise((r) => setTimeout(r, 700));
+
+        if (route === '/') {
+          // Scroll briefly so lazy sections (Overview, How It Works, Key Features, RiskMap) mount and load
+          await page.evaluate(() => window.scrollTo(0, 480));
+          await new Promise((r) => setTimeout(r, 1000));
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await new Promise((r) => setTimeout(r, 300));
+        }
+
+        const hasHorizontalOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth + 1
+        );
+
+        await page.addScriptTag({ path: axePath });
+        const results = await page.evaluate(async (tags) => {
+          return window.axe.run(document, {
+            runOnly: { type: 'tag', values: tags },
+          });
+        }, AXE_TAGS);
+
+        const routeViolations = results.violations;
+        if (routeViolations.length === 0 && !hasHorizontalOverflow) {
+          console.log(`  ✅ [PASS] ${vp.name} ${route} (0 violations, 0 overflow)`);
+        } else {
+          if (hasHorizontalOverflow) {
+            overflowCount += 1;
+            console.error(`  ❌ [FAIL] ${vp.name} ${route}: horizontal overflow detected`);
+          }
+          if (routeViolations.length > 0) {
+            totalViolationRules += routeViolations.length;
+            console.error(`  ❌ [FAIL] ${vp.name} ${route} (${routeViolations.length} rule violation(s)):`);
+            for (const v of routeViolations) {
+              const impact = v.impact || 'minor';
+              if (impact in impactTotals) impactTotals[impact] += 1;
+              console.error(`     - [${impact.toUpperCase()}] ${v.id}: ${v.help} (${v.nodes.length} node(s))`);
+              for (const node of v.nodes.slice(0, 3)) {
+                console.error(`       Target: ${node.target.join(', ')}`);
+              }
+            }
+          }
+        }
+
+        await page.close();
+      }
+      console.log('');
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+
+  console.log('───────────────────────────────────────────────────');
+  console.log(
+    `Summary across ${ROUTES.length * VIEWPORTS.length} rendered audits: ` +
+      `Total=${totalViolationRules}, Critical=${impactTotals.critical}, ` +
+      `Serious=${impactTotals.serious}, Moderate=${impactTotals.moderate}, ` +
+      `Minor=${impactTotals.minor}, HorizontalOverflow=${overflowCount}`
+  );
+
+  if (totalViolationRules === 0 && overflowCount === 0) {
+    console.log('🎉 Accessibility Audit Complete: 0 automated axe-core violations and 0 overflow.');
     process.exit(0);
   } else {
-    console.error(`⚠️ Audit failed with ${totalViolations} accessibility violations.`);
+    console.error('⚠️ Accessibility Audit failed. Resolve reported violations above.');
     process.exit(1);
   }
 }
@@ -128,4 +176,3 @@ runA11yAudit().catch((err) => {
   console.error('Fatal error during a11y audit:', err);
   process.exit(1);
 });
-

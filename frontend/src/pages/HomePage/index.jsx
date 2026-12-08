@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
+import { Link } from "react-router-dom";
 import Toolbar from "../../components/shared/Toolbar";
 import Card from "../../components/shared/Card";
 import {
@@ -10,6 +11,8 @@ import {
 import IndianMonumentsSkyline from "../../components/shared/IndianMonumentsSkyline";
 import EmblemImage from "../../components/shared/EmblemImage";
 import Footer from "../../components/shared/Footer";
+import usePageSeo from "../../hooks/usePageSeo";
+import { ROUTE_METADATA } from "../../seo/routeMetadata";
 
 // Code-split below-the-fold & secondary components to ensure instantaneous FCP and LCP
 const RiskMap = lazy(() => import("../../components/map/RiskMap"));
@@ -19,6 +22,7 @@ const KeyFeaturesSection = lazy(() => import("../../components/home/KeyFeaturesS
 const AiAssistantWidget = lazy(() => import("../../components/shared/AiAssistantWidget.jsx"));
 
 const Home = () => {
+  usePageSeo(ROUTE_METADATA['/']);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterState, setFilterState] = useState("");
   const [filterRisk, setFilterRisk] = useState("");
@@ -72,32 +76,6 @@ const Home = () => {
       window.removeEventListener("scroll", triggerAi);
       window.removeEventListener("pointerdown", triggerAi);
       if (observer) observer.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    // Priority Preload hero image specifically for HomePage LCP with AVIF detection
-    const isAvifSupported = () => {
-      try {
-        const elem = document.createElement("canvas");
-        return elem.getContext && elem.toDataURL("image/avif").indexOf("data:image/avif") === 0;
-      } catch {
-        return false;
-      }
-    };
-    const useAvif = isAvifSupported();
-    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 640;
-    const link = document.createElement("link");
-    link.rel = "preload";
-    link.as = "image";
-    link.href = useAvif
-      ? (isMobile ? "/images/mplad_headquarters-mobile.avif" : "/images/mplad_headquarters.avif")
-      : (isMobile ? "/images/mplad_headquarters-mobile.webp" : "/images/mplad_headquarters.webp");
-    link.type = useAvif ? "image/avif" : "image/webp";
-    link.fetchPriority = "high";
-    document.head.appendChild(link);
-    return () => {
-      if (link.parentNode) link.parentNode.removeChild(link);
     };
   }, []);
 
@@ -162,8 +140,43 @@ const Home = () => {
           <div className="w-full lg:w-[50%] py-4 lg:pr-6 flex flex-col border-b border-slate-200/80 pb-6 lg:border-b-0 lg:pb-4 lg:border-r">
             {/* Page 1 Hero Card */}
             <div className="relative w-full mb-4 shadow-xl rounded-3xl shrink-0 overflow-hidden isolate transform-gpu clip-corners-fix">
-              {/* Background Image */}
-              <div className="absolute inset-0 bg-cover bg-center bg-no-repeat animate-ken-burns rounded-3xl bg-mplad-headquarters" />
+              {/* Semantic Responsive Hero LCP Image */}
+              <picture className="pointer-events-none select-none">
+                <source
+                  media="(max-width: 640px)"
+                  type="image/avif"
+                  srcSet="/images/mplad_headquarters-mobile.avif"
+                />
+                <source
+                  media="(max-width: 640px)"
+                  type="image/webp"
+                  srcSet="/images/mplad_headquarters-mobile.webp"
+                />
+                <source
+                  media="(max-width: 640px)"
+                  type="image/jpeg"
+                  srcSet="/images/mplad_headquarters-mobile.jpg"
+                />
+                <source
+                  type="image/avif"
+                  srcSet="/images/mplad_headquarters.avif"
+                />
+                <source
+                  type="image/webp"
+                  srcSet="/images/mplad_headquarters.webp"
+                />
+                <img
+                  src="/images/mplad_headquarters.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  width={1200}
+                  height={526}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover object-center animate-ken-burns rounded-3xl"
+                />
+              </picture>
               {/* Premium Gradient Overlay */}
               <div className="absolute inset-0 bg-gradient-to-tr from-[#123b63]/95 via-[#123b63]/70 to-black/30 rounded-3xl pointer-events-none" />
 
@@ -297,19 +310,25 @@ const Home = () => {
               </div>
 
               {/* Statutory Framework Quick Notice */}
-              <div className="mt-3.5 bg-slate-100/60 border border-slate-200 rounded p-2.5 flex items-center justify-between text-xs text-slate-600">
+              <div className="mt-3.5 bg-slate-100/80 border border-slate-200 rounded p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#123b63]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#123b63]" aria-hidden="true" />
                   <span className="font-semibold text-slate-800 text-[11px]">
-                    Guideline Adherence:
+                    Guideline Basis:
                   </span>
-                  <span className="text-[11px] text-slate-600">
-                    MoSPI Non-Lapsable Fund Allocation Framework
+                  <span className="text-[11px] text-slate-700">
+                    MoSPI Non-Lapsable Fund Framework
                   </span>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500">
-                  Para 2.1 • FY 2025-26
-                </span>
+                <div className="flex items-center gap-2.5 text-[11px]">
+                  <Link to="/methodology" className="font-semibold text-[#123b63] hover:underline">
+                    0–100 Risk Methodology
+                  </Link>
+                  <span className="text-slate-400" aria-hidden="true">•</span>
+                  <Link to="/data-sources" className="font-semibold text-[#123b63] hover:underline">
+                    Data &amp; Synthetic Disclosures
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -354,15 +373,17 @@ const Home = () => {
                   />
                 </Suspense>
               ) : (
-                <div
+                <button
+                  type="button"
                   onClick={() => setMapMounted(true)}
-                  className="w-full h-full flex flex-col items-center justify-center bg-slate-50 cursor-pointer"
+                  aria-label="Load interactive national constituency risk map"
+                  className="w-full h-full flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
                 >
-                  <div className="w-8 h-8 border-2 border-[#123b63] border-t-transparent rounded-full animate-spin"></div>
-                  <p className="text-xs font-medium text-slate-600 mt-3">
+                  <div className="w-8 h-8 border-2 border-[#123b63] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  <span className="text-xs font-medium text-slate-700 mt-3">
                     Click to load national constituency map
-                  </p>
-                </div>
+                  </span>
+                </button>
               )}
             </div>
           </div>
@@ -385,10 +406,10 @@ const Home = () => {
             </div>
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#123b63]">
-                National Development Analytics & Public Data Study
+                National Development Analytics &amp; Public Data Study
               </span>
-              <p className="text-[11px] text-slate-500 hidden sm:block">
-                Independent Smart India Hackathon Prototype • Public MPLADS Dataset Analytics
+              <p className="text-[11px] text-slate-700 hidden sm:block">
+                Independent Smart India Hackathon Prototype • Synthetic &amp; Public Baseline Analytics
               </p>
             </div>
           </div>
@@ -399,9 +420,9 @@ const Home = () => {
               variant="light"
               className="w-[180px] sm:w-[240px] lg:w-[300px] h-[32px] sm:h-[38px] opacity-70"
             />
-            <div className="hidden md:flex items-center gap-1.5 pl-3 border-l border-slate-300 text-[10px] font-bold tracking-widest text-slate-500 uppercase whitespace-nowrap">
+            <div className="hidden md:flex items-center gap-1.5 pl-3 border-l border-slate-300 text-[10px] font-bold tracking-widest text-slate-700 uppercase whitespace-nowrap">
               <span>Sabka Saath</span>
-              <span className="text-[#FF9933]">•</span>
+              <span className="text-[#c2410c]" aria-hidden="true">•</span>
               <span>Sabka Vikas</span>
             </div>
           </div>
@@ -437,21 +458,31 @@ const Home = () => {
             <div className="flex-1">
               <p className="text-slate-700 text-xs sm:text-sm leading-relaxed">
                 The Member of Parliament Local Area Development Scheme is
-                administered under comprehensive operational guidelines
-                formulated by the Ministry of Statistics and Programme
-                Implementation. Funds are non-lapsable and dedicated to creating
-                durable public capital assets of community priority in rural and
-                urban constituencies across India.
+                administered under operational guidelines formulated by the
+                Ministry of Statistics and Programme Implementation (MoSPI). Funds
+                are dedicated to creating durable public capital assets of
+                community priority across parliamentary constituencies. Read the{' '}
+                <Link to="/about" className="font-semibold text-[#123b63] hover:underline">
+                  SIH 2026 project overview
+                </Link>{' '}
+                or inspect how our heuristic scores are computed in the{' '}
+                <Link to="/methodology" className="font-semibold text-[#123b63] hover:underline">
+                  methodology documentation
+                </Link>
+                .
               </p>
             </div>
 
             <div className="md:w-72 shrink-0 border-l border-slate-300 pl-4">
               <p className="text-xs font-semibold text-slate-800">
-                Guidelines for Indian Government Websites (GIGW)
+                Design Reference &amp; Prototype Scope
               </p>
-              <p className="text-[11px] text-slate-600 mt-1">
-                Compliant with accessibility, open data standards, and
-                transparent public reporting norms.
+              <p className="text-[11px] text-slate-700 mt-1">
+                Informed by open-data clarity and public accessibility practices; uses demonstration baseline figures for public risk visualization (see{' '}
+                <Link to="/data-sources" className="font-semibold text-[#123b63] hover:underline">
+                  Data Sources
+                </Link>
+                ).
               </p>
             </div>
           </div>
