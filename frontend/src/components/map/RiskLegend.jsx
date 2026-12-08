@@ -3,11 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const RiskLegend = ({ onHoverLevel, hoveredRiskLevel }) => {
   const legendItems = [
-    { label: '0–19 — Very Low', shortLabel: '0–19 Low', color: '#22C55E', value: 'VERY LOW' },
-    { label: '20–39 — Low', shortLabel: '20–39 Low', color: '#86EFAC', value: 'LOW' },
-    { label: '40–59 — Moderate', shortLabel: '40–59 Mod', color: '#FACC15', value: 'MODERATE' },
-    { label: '60–79 — High', shortLabel: '60–79 High', color: '#F97316', value: 'HIGH' },
-    { label: '80–100 — Critical', shortLabel: '80–100 Crit', color: '#EF4444', value: 'CRITICAL' },
+    { label: '0–19 Very Low', shortLabel: '0–19 Very Low', color: '#22C55E', value: 'VERY LOW' },
+    { label: '20–39 Low', shortLabel: '20–39 Low', color: '#86EFAC', value: 'LOW' },
+    { label: '40–59 Moderate', shortLabel: '40–59 Moderate', color: '#FACC15', value: 'MODERATE' },
+    { label: '60–79 High', shortLabel: '60–79 High', color: '#F97316', value: 'HIGH' },
+    { label: '80–100 Critical', shortLabel: '80–100 Critical', color: '#EF4444', value: 'CRITICAL' },
     { label: 'No Data', shortLabel: 'No Data', color: '#9CA3AF', value: 'No Data' }
   ];
 
@@ -102,7 +102,7 @@ const RiskLegend = ({ onHoverLevel, hoveredRiskLevel }) => {
               <button
                 type="button"
                 onClick={handleClear}
-                className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-slate-100 active:scale-90 transition-colors ml-0.5"
+                className="min-w-6 min-h-6 w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 flex items-center justify-center rounded-lg text-slate-600 hover:text-red-700 hover:bg-slate-100 active:scale-90 transition-colors ml-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
                 title="Clear filter"
                 aria-label="Clear filter"
               >
@@ -151,7 +151,7 @@ const RiskLegend = ({ onHoverLevel, hoveredRiskLevel }) => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: isMobile ? -8 : 8 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="bg-white/95 backdrop-blur-md p-2 rounded-xl shadow-lg border border-slate-200/90 w-40 sm:w-44 flex flex-col gap-1 pointer-events-auto origin-top-right sm:origin-bottom-right"
+            className="bg-white/95 backdrop-blur-md p-2 rounded-xl shadow-lg border border-slate-200/90 w-44 sm:w-48 flex flex-col gap-1 pointer-events-auto origin-top-right sm:origin-bottom-right"
             role="region"
             aria-label="Risk level map legend and filters"
           >
@@ -165,7 +165,7 @@ const RiskLegend = ({ onHoverLevel, hoveredRiskLevel }) => {
                   <button
                     type="button"
                     onClick={handleClear}
-                    className="text-[10px] font-semibold text-cyan-700 hover:text-cyan-900 underline px-1 py-0.5 rounded hover:bg-cyan-50"
+                    className="text-[10px] font-semibold text-cyan-800 hover:text-cyan-950 underline px-1.5 py-0.5 min-h-[24px] rounded hover:bg-cyan-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
                     aria-label="Clear risk level filter"
                   >
                     Reset
@@ -175,7 +175,7 @@ const RiskLegend = ({ onHoverLevel, hoveredRiskLevel }) => {
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="w-6 h-6 sm:w-5 sm:h-5 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-90 transition-colors touch-manipulation"
+                className="min-w-6 min-h-6 w-6 h-6 flex items-center justify-center rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:scale-90 transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
                 aria-label="Minimize risk legend"
                 title="Minimize legend"
               >
@@ -201,15 +201,15 @@ const RiskLegend = ({ onHoverLevel, hoveredRiskLevel }) => {
                     onClick={() => handleToggle(item.value)}
                     aria-pressed={isSelected}
                     aria-label={`Highlight ${item.label}`}
-                    className={`w-full flex items-center justify-between px-2 py-1 min-h-[26px] rounded-lg text-left transition-all touch-manipulation select-none border ${
+                    className={`w-full flex items-center justify-between px-2 py-1 min-h-[26px] rounded-lg text-left transition-all touch-manipulation select-none border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] ${
                       isSelected
                         ? 'bg-cyan-50 border-cyan-400 text-cyan-950 font-bold shadow-2xs'
-                        : 'bg-white/40 border-slate-200/50 text-slate-700 hover:bg-slate-100/80 hover:border-slate-300 active:bg-slate-200/80 active:scale-[0.98]'
+                        : 'bg-white/40 border-slate-200/50 text-slate-800 hover:bg-slate-100/80 hover:border-slate-300 active:bg-slate-200/80 active:scale-[0.98]'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
-                        className="w-2 h-2 rounded-full shrink-0 shadow-xs border border-black/10"
+                        className="w-2 h-2 rounded-full shrink-0 shadow-xs border border-black/15"
                         style={{ backgroundColor: item.color }}
                         aria-hidden="true"
                       />
@@ -219,7 +219,7 @@ const RiskLegend = ({ onHoverLevel, hoveredRiskLevel }) => {
                     </div>
                     {isSelected && (
                       <span 
-                        className="flex items-center justify-center w-3.5 h-3.5 rounded-full bg-cyan-600 text-white text-[8px] font-bold shrink-0 ml-1"
+                        className="flex items-center justify-center w-3.5 h-3.5 rounded-full bg-cyan-700 text-white text-[8px] font-bold shrink-0 ml-1"
                         aria-hidden="true"
                       >
                         ✓
@@ -230,7 +230,7 @@ const RiskLegend = ({ onHoverLevel, hoveredRiskLevel }) => {
               })}
             </div>
 
-            <p className="text-[8.5px] text-slate-400 text-center pt-0.5 border-t border-slate-100">
+            <p className="text-[9.5px] text-slate-600 text-center pt-0.5 border-t border-slate-100 font-medium">
               Click to filter map
             </p>
           </motion.div>

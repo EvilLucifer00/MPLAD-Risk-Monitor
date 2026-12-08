@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Toolbar from '../../components/shared/Toolbar';
 import Footer from '../../components/shared/Footer';
 import usePageSeo from '../../hooks/usePageSeo';
+import { ROUTE_METADATA } from '../../seo/routeMetadata';
 import {
   TbShieldCheck,
   TbMathFunction,
@@ -13,10 +14,7 @@ import {
 } from 'react-icons/tb';
 
 const MethodologyPage = () => {
-  usePageSeo(
-    'Risk Methodology & Heuristic Scoring | MPLADS Risk Monitor',
-    'Understand the 8-step anomaly detection pipeline, composite scoring weights, and heuristic risk algorithms powering the MPLADS Risk Monitor.'
-  );
+  usePageSeo(ROUTE_METADATA['/methodology']);
 
   const STEPS = [
     {
@@ -56,8 +54,8 @@ const MethodologyPage = () => {
     },
     {
       num: '08',
-      title: 'Categorization & Explainability',
-      desc: 'Sorts constituencies into transparent Low, Medium, and High risk classifications with specific, itemized explanatory driver cards.',
+      title: 'Five-Tier Categorization & Explainability',
+      desc: 'Maps normalized 0–100 scores onto the UI classification bands (Very Low <20, Low 20–39, Moderate 40–59, High 60–79, Critical 80–100) alongside missing-data fallbacks.',
     },
   ];
 
@@ -132,7 +130,7 @@ const MethodologyPage = () => {
                 key={s.num}
                 className="p-5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-3.5 hover:border-slate-300 transition-colors"
               >
-                <span className="text-lg font-black text-[#123b63]/40 font-mono shrink-0">
+                <span className="text-lg font-black text-[#123b63]/80 font-mono shrink-0">
                   {s.num}
                 </span>
                 <div>
@@ -203,43 +201,88 @@ const MethodologyPage = () => {
 
         {/* Risk Tiers & Actions */}
         <section className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-xs mb-8">
-          <h2 className="text-xl font-bold text-[#123b63] mb-4">
-            Risk Tier Classifications
+          <h2 className="text-xl font-bold text-[#123b63] mb-2">
+            0–100 Risk Tier Classification Thresholds
           </h2>
+          <p className="text-sm text-slate-600 mb-5 leading-relaxed">
+            Every constituency score from <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">0</code> to <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">100</code> is classified deterministically using the same threshold helper (<code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">getRiskLevel()</code>) that drives the{' '}
+            <Link to="/#geospatial-map" className="font-semibold text-[#123b63] hover:underline">
+              interactive choropleth map
+            </Link>
+            . Null or unavailable records are categorized safely as <strong>No Data</strong>.
+          </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50">
-              <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm mb-1">
-                <TbCircleCheck size={18} />
-                <span>Low Risk (&lt; 35)</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
+            <div className="p-4 rounded-xl border border-emerald-300 bg-emerald-50/70">
+              <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm mb-1">
+                <TbCircleCheck size={17} aria-hidden="true" />
+                <span>Very Low (0 – 19)</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed mt-2">
-                Constituencies demonstrating timely administrative sanctions (&lt;45 days), high fund
-                utilization (&gt;75%), and regular submission of Utilization Certificates.
+              <p className="text-xs text-slate-700 leading-relaxed mt-1.5">
+                Timely sanctions, steady expenditure velocity, and minimal flagged variance.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/50">
-              <div className="flex items-center gap-2 text-amber-800 font-bold text-sm mb-1">
-                <TbAlertTriangle size={18} />
-                <span>Medium Risk (35 – 65)</span>
+            <div className="p-4 rounded-xl border border-green-300 bg-green-50/70">
+              <div className="flex items-center gap-2 text-green-900 font-bold text-sm mb-1">
+                <TbCircleCheck size={17} aria-hidden="true" />
+                <span>Low (20 – 39)</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed mt-2">
-                Moderate delays approaching or slightly exceeding statutory sanction windows, or moderate
-                unspent balances awaiting district execution orders.
+              <p className="text-xs text-slate-700 leading-relaxed mt-1.5">
+                Minor isolated delays or low variance within expected monitoring ranges.
               </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/50">
-              <div className="flex items-center gap-2 text-rose-800 font-bold text-sm mb-1">
-                <TbAlertTriangle size={18} />
-                <span>High Risk (&gt; 65)</span>
+            <div className="p-4 rounded-xl border border-amber-300 bg-amber-50/70">
+              <div className="flex items-center gap-2 text-amber-950 font-bold text-sm mb-1">
+                <TbAlertTriangle size={17} aria-hidden="true" />
+                <span>Moderate (40 – 59)</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed mt-2">
-                Severe sanction logjams (&gt;90 days), severe unspent capital accumulations, or civil projects
-                with multi-year execution stoppages requiring priority review.
+              <p className="text-xs text-slate-700 leading-relaxed mt-1.5">
+                Elevated sanction lags near the 75-day norm or moderate pending utilization.
               </p>
             </div>
+
+            <div className="p-4 rounded-xl border border-orange-300 bg-orange-50/70">
+              <div className="flex items-center gap-2 text-orange-950 font-bold text-sm mb-1">
+                <TbAlertTriangle size={17} aria-hidden="true" />
+                <span>High (60 – 79)</span>
+              </div>
+              <p className="text-xs text-slate-700 leading-relaxed mt-1.5">
+                Sustained execution slippage, cost variance, or concentrated sanction bottlenecks.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl border border-rose-300 bg-rose-50/70">
+              <div className="flex items-center gap-2 text-rose-950 font-bold text-sm mb-1">
+                <TbAlertTriangle size={17} aria-hidden="true" />
+                <span>Critical (80 – 100)</span>
+              </div>
+              <p className="text-xs text-slate-700 leading-relaxed mt-1.5">
+                Compounded delays, idle fund balances, and anomaly clusters prioritized for review.
+              </p>
+            </div>
+          </div>
+
+          {/* Worked Example & Data Alignment */}
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-700 leading-relaxed space-y-1.5">
+            <h3 className="font-bold text-sm text-[#123b63]">
+              Worked Scoring Example &amp; Missing-Data Handling
+            </h3>
+            <p>
+              Suppose a synthetic baseline constituency evaluates to <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">Utilisation_Lag = 60</code>, <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">Sanction_Delay = 40</code>, <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">Cost_Variance = 35</code>, and <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">Execution_Lag = 50</code>. Its composite score is <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">(0.35×60) + (0.25×40) + (0.20×35) + (0.20×50) = 21 + 10 + 7 + 10 = 48</code>, classifying it as <strong>Moderate (40–59)</strong>.
+            </p>
+            <p>
+              Constituency detail cards also expose five granular demonstration sub-scores (<code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">financial_risk</code>, <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">execution_risk</code>, <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">vendor_risk</code>, <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">geographic_risk</code>, <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">timeline_risk</code>). Review exact schema definitions and synthetic disclosures in{' '}
+              <Link to="/data-sources" className="font-semibold text-[#123b63] hover:underline">
+                Data Sources &amp; Integrity
+              </Link>{' '}
+              or read the{' '}
+              <Link to="/about" className="font-semibold text-[#123b63] hover:underline">
+                About page
+              </Link>
+              .
+            </p>
           </div>
         </section>
 

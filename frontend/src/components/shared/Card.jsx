@@ -93,7 +93,7 @@ const Card = ({
             </span>
           )}
           {index && (
-            <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400">
+            <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-600">
               {index}
             </span>
           )}

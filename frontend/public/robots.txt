@@ -1,6 +1,9 @@
+# robots.txt for MPLADS Risk Monitor (https://mplad-risk-monitor.vercel.app)
+
 User-agent: *
 Allow: /
-Disallow: /mp/
-Disallow: /da/
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /.well-known/
 
 Sitemap: https://mplad-risk-monitor.vercel.app/sitemap.xml

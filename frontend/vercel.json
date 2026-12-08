@@ -1,13 +1,27 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
   "rewrites": [
-    {
-      "source": "/api/rag/:path*",
-      "destination": "http://13.203.201.152:8001/api/:path*"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/api/rag/:path*", "destination": "http://13.203.201.152:8001/api/:path*" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/mp", "destination": "/index.html" },
+    { "source": "/mp/projects", "destination": "/index.html" },
+    { "source": "/mp/projects/:id", "destination": "/index.html" },
+    { "source": "/mp/submit", "destination": "/index.html" },
+    { "source": "/mp/reports", "destination": "/index.html" },
+    { "source": "/mp/documents", "destination": "/index.html" },
+    { "source": "/mp/notifications", "destination": "/index.html" },
+    { "source": "/mp/settings", "destination": "/index.html" },
+    { "source": "/da", "destination": "/index.html" },
+    { "source": "/da/projects", "destination": "/index.html" },
+    { "source": "/da/projects/mp/:mpId", "destination": "/index.html" },
+    { "source": "/da/review", "destination": "/index.html" },
+    { "source": "/da/review/:id", "destination": "/index.html" },
+    { "source": "/da/documents", "destination": "/index.html" },
+    { "source": "/da/notifications", "destination": "/index.html" },
+    { "source": "/da/agencies", "destination": "/index.html" },
+    { "source": "/da/vendors", "destination": "/index.html" },
+    { "source": "/da/settings", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -29,19 +43,147 @@
       ]
     },
     {
+      "source": "/images/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(about|data-sources|methodology)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/index.html",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/404.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         },
         {
-          "key": "Pragma",
-          "value": "no-cache"
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(sitemap.xml|robots.txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/login",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         },
         {
-          "key": "Expires",
-          "value": "0"
+          "key": "Cache-Control",
+          "value": "private, no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/mp",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/mp/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/da",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/da/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     }

@@ -50,35 +50,6 @@
     image-rendering: -webkit-optimize-contrast;
     image-rendering: high-quality;
   }
-
-  /* Headquarters hero background supporting AVIF with WebP and JPG fallbacks */
-  .bg-mplad-headquarters {
-    background-image: url('/images/mplad_headquarters.jpg');
-    background-image: url('/images/mplad_headquarters.webp');
-    background-image: -webkit-image-set(
-      url('/images/mplad_headquarters.avif') type('image/avif'),
-      url('/images/mplad_headquarters.webp') type('image/webp')
-    );
-    background-image: image-set(
-      url('/images/mplad_headquarters.avif') type('image/avif'),
-      url('/images/mplad_headquarters.webp') type('image/webp')
-    );
-  }
-
-  @media (max-width: 640px) {
-    .bg-mplad-headquarters {
-      background-image: url('/images/mplad_headquarters-mobile.jpg');
-      background-image: url('/images/mplad_headquarters-mobile.webp');
-      background-image: -webkit-image-set(
-        url('/images/mplad_headquarters-mobile.avif') type('image/avif'),
-        url('/images/mplad_headquarters-mobile.webp') type('image/webp')
-      );
-      background-image: image-set(
-        url('/images/mplad_headquarters-mobile.avif') type('image/avif'),
-        url('/images/mplad_headquarters-mobile.webp') type('image/webp')
-      );
-    }
-  }
 }
 
 /* Leaflet Path Transitions */
@@ -194,6 +165,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-ken-burns,
+  .animate-fade-in-down,
+  .map-path-load,
+  .map-path-critical {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .leaflet-interactive {
+    transition: none !important;
+  }
+
   .reveal-init,
   .reveal-visible {
     opacity: 1 !important;

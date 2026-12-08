@@ -69,6 +69,19 @@ const AnimatedCounter = ({
   useEffect(() => {
     if (!hasAnimated) return;
 
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion) {
+      const formatted = `${prefix}${end.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}`;
+      if (displayRef.current) {
+        displayRef.current.textContent = formatted;
+      }
+      setCount(end);
+      return;
+    }
+
     let startTime = null;
     let animationFrame;
 
@@ -132,7 +145,7 @@ const AnimatedCounter = ({
             </span>
           )}
           {index && (
-            <span className="text-[11px] font-mono font-bold text-slate-400">
+            <span className="text-[11px] font-mono font-bold text-slate-600">
               {index}
             </span>
           )}

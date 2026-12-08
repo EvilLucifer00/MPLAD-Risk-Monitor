@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Toolbar from '../../components/shared/Toolbar';
 import Footer from '../../components/shared/Footer';
 import usePageSeo from '../../hooks/usePageSeo';
+import { ROUTE_METADATA } from '../../seo/routeMetadata';
 import {
   TbInfoCircle,
   TbShieldCheck,
@@ -15,10 +16,7 @@ import {
 } from 'react-icons/tb';
 
 const AboutPage = () => {
-  usePageSeo(
-    'About the Project | Smart India Hackathon Prototype',
-    'Learn about MPLADS Risk Monitor: an independent Smart India Hackathon 2026 prototype demonstrating data-driven fund utilization monitoring, heuristic risk scoring, and public transparency.'
-  );
+  usePageSeo(ROUTE_METADATA['/about']);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans antialiased text-slate-800">
@@ -173,12 +171,27 @@ const AboutPage = () => {
                     <strong>Zero-Flash In-Memory Caching:</strong> Powered by TanStack Query with stale-while-revalidate caching so navigating between sections is instantaneous without false-stale risks.
                   </li>
                   <li>
-                    <strong>Accessible Semantic Markup:</strong> Compliant with WCAG 2.2 AA guidelines, supporting full keyboard navigation, screen reader live regions, and reduced motion modes.
+                    <strong>Accessible Semantic Markup:</strong> Designed around WCAG 2.2 AA accessibility patterns, supporting keyboard navigation, screen reader live regions, and reduced-motion preferences.
                   </li>
                   <li>
-                    <strong>Optimized Bundle Architecture:</strong> Lightweight SVG vector assets, lazy-loaded components, and code splitting ensuring near-instantaneous First Contentful Paint.
+                    <strong>Optimized Bundle Architecture:</strong> Lightweight SVG vector assets, lazy-loaded components, and code splitting ensuring fast First Contentful Paint.
                   </li>
                 </ul>
+                <p className="pt-2">
+                  Explore how these risk scores are computed in the{' '}
+                  <Link to="/methodology" className="font-semibold text-[#123b63] hover:underline">
+                    0–100 Risk Scoring Methodology
+                  </Link>
+                  , inspect official vs. synthetic dataset disclosures on{' '}
+                  <Link to="/data-sources" className="font-semibold text-[#123b63] hover:underline">
+                    Data Sources &amp; Integrity
+                  </Link>
+                  , or inspect constituencies interactively on the{' '}
+                  <Link to="/#geospatial-map" className="font-semibold text-[#123b63] hover:underline">
+                    543-seat Geospatial Risk Map
+                  </Link>
+                  .
+                </p>
               </div>
             </section>
           </div>
@@ -187,9 +200,9 @@ const AboutPage = () => {
           <div className="space-y-6">
             {/* Quick Links Card */}
             <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#123b63] mb-3">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#123b63] mb-3">
                 Transparency Resources
-              </h3>
+              </h2>
               <ul className="space-y-2 text-xs">
                 <li>
                   <Link
@@ -220,9 +233,9 @@ const AboutPage = () => {
 
             {/* Hackathon Specs Card */}
             <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs text-xs space-y-3">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#123b63]">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#123b63]">
                 Project Metadata
-              </h3>
+              </h2>
               <div className="border-t border-slate-100 pt-2 space-y-2 text-slate-600">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Initiative</span>

@@ -4,13 +4,17 @@ export const defaultEasing = [0.22, 1, 0.36, 1];
 
 export const Reveal = ({ children, width, delay = 0, staggerChildren = 0, className = "" }) => {
   const ref = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [prefersReducedMotion] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false
+  );
+  const [isVisible, setIsVisible] = useState(prefersReducedMotion);
 
   useEffect(() => {
-    if (!ref.current) return;
+    if (prefersReducedMotion || isVisible) return undefined;
+    if (!ref.current) return undefined;
     if (typeof IntersectionObserver === "undefined") {
       setIsVisible(true);
-      return;
+      return undefined;
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -23,10 +27,9 @@ export const Reveal = ({ children, width, delay = 0, staggerChildren = 0, classN
     );
     observer.observe(ref.current);
     return () => observer.disconnect();
-  }, []);
+  }, [prefersReducedMotion, isVisible]);
 
   const renderContent = () => {
-    // If staggerChildren is requested and the child is a container with multiple children (e.g. grid of cards)
     if (staggerChildren > 0 && React.isValidElement(children)) {
       const innerChildren = children.props?.children;
       if (Array.isArray(innerChildren) && innerChildren.length > 0) {
@@ -36,7 +39,11 @@ export const Reveal = ({ children, width, delay = 0, staggerChildren = 0, classN
             <div
               key={child.key || idx}
               className={`h-full ${isVisible ? "reveal-visible" : "reveal-init"}`}
-              style={{ animationDelay: `${(delay || 0) + idx * staggerChildren}s` }}
+              style={
+                prefersReducedMotion
+                  ? undefined
+                  : { animationDelay: `${(delay || 0) + idx * staggerChildren}s` }
+              }
             >
               {child}
             </div>
@@ -49,7 +56,7 @@ export const Reveal = ({ children, width, delay = 0, staggerChildren = 0, classN
     return (
       <div
         className={isVisible ? "reveal-visible" : "reveal-init"}
-        style={delay ? { animationDelay: `${delay}s` } : undefined}
+        style={!prefersReducedMotion && delay ? { animationDelay: `${delay}s` } : undefined}
       >
         {children}
       </div>

@@ -2,15 +2,13 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import EmblemImage from '../../components/shared/EmblemImage';
 import usePageSeo from '../../hooks/usePageSeo';
+import { NOT_FOUND_METADATA } from '../../seo/routeMetadata';
 import { TbArrowLeft, TbHome, TbLayoutDashboard, TbSearch, TbCompass } from 'react-icons/tb';
 
 const NotFoundPage = () => {
   const navigate = useNavigate();
 
-  usePageSeo(
-    'Page Not Found (404) | MPLADS Risk Monitor',
-    'The requested page or project could not be located on the MPLADS governance portal.'
-  );
+  usePageSeo(NOT_FOUND_METADATA);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between text-slate-800 antialiased selection:bg-cyan-500/20 selection:text-cyan-900">

@@ -1,10 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { build as viteBuild } from 'vite';
+import {
+  PRERENDER_ROUTES,
+  NOT_FOUND_METADATA,
+  getRouteMetadata,
+  applyMetadataToHtml,
+  buildSitemapXml,
+} from '../src/seo/routeMetadata.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const distDir = path.resolve(__dirname, '../dist');
+const projectRoot = path.resolve(__dirname, '..');
+const distDir = path.resolve(projectRoot, 'dist');
 const templatePath = path.join(distDir, 'index.html');
 
 if (!fs.existsSync(templatePath)) {
@@ -12,225 +21,98 @@ if (!fs.existsSync(templatePath)) {
   process.exit(1);
 }
 
-const template = fs.readFileSync(templatePath, 'utf8');
+const templateHtml = fs.readFileSync(templatePath, 'utf8');
+// Place temporary SSR build inside node_modules so Node ESM resolves project dependencies cleanly
+const ssrTempDir = path.join(projectRoot, 'node_modules', '.vite-ssr-prerender');
 
-const pages = [
-  {
-    route: '/',
-    outputPath: path.join(distDir, 'index.html'),
-    title: 'MPLADS Risk Monitor | Fund Utilisation & Project Risk Analytics',
-    description: 'Independent Smart India Hackathon 2026 prototype for monitoring MPLADS fund utilisation, project completion rates, and heuristic risk scoring across 543 parliamentary constituencies.',
-    canonical: 'https://mplad-risk-monitor.vercel.app/',
-    content: `
-      <header class="bg-[#0b2545] text-white px-4 py-3 border-b border-white/10">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-          <div class="flex items-center gap-6">
-            <a href="/" class="flex items-center gap-3">
-              <img src="/images/emblem.png" alt="Emblem of India" width="36" height="44" class="w-9 h-11 object-contain shrink-0" />
-              <div>
-                <span class="font-bold text-lg text-white leading-tight block">MPLADS Risk Monitor</span>
-                <span class="text-[10px] text-cyan-200 uppercase tracking-wider font-semibold">SIH 2026 Prototype</span>
-              </div>
-            </a>
-            <nav aria-label="Main Navigation">
-              <ul class="flex gap-4 text-xs font-semibold">
-                <li><a href="/about" class="text-slate-300 hover:text-white">About</a></li>
-                <li><a href="/data-sources" class="text-slate-300 hover:text-white">Data Sources</a></li>
-                <li><a href="/methodology" class="text-slate-300 hover:text-white">Methodology</a></li>
-              </ul>
-            </nav>
-          </div>
-          <div>
-            <a href="/login" class="px-3.5 py-1.5 bg-[#123b63] border border-white/20 text-white rounded text-xs font-semibold hover:bg-white/10">Portal Login</a>
-          </div>
-        </div>
-      </header>
-      <main id="main-content" class="max-w-7xl mx-auto px-4 py-8">
-        <h1 class="text-3xl font-extrabold text-[#123b63]">MPLADS Risk Monitor & Analytics</h1>
-        <p class="mt-2 text-slate-600">Public data-driven fund surveillance, geospatial risk mapping, and heuristic anomaly flags across 543 Parliamentary Constituencies in India.</p>
-        <section class="mt-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
-          <strong>Independent Smart India Hackathon Prototype:</strong> This platform is an independent innovation prototype developed for SIH 2026 and is not affiliated with, operated by, or endorsed by the Government of India or MoSPI.
-        </section>
-      </main>
-    `,
-  },
-  {
-    route: '/about',
-    outputPath: path.join(distDir, 'about/index.html'),
-    title: 'About the Project | MPLADS Risk Monitor (SIH Prototype)',
-    description: 'Learn about MPLADS Risk Monitor: an independent Smart India Hackathon 2026 prototype demonstrating data-driven fund utilization monitoring, heuristic risk scoring, and public transparency.',
-    canonical: 'https://mplad-risk-monitor.vercel.app/about',
-    content: `
-      <header class="bg-[#0b2545] text-white px-4 py-3 border-b border-white/10">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-          <div class="flex items-center gap-6">
-            <a href="/" class="flex items-center gap-3">
-              <img src="/images/emblem.png" alt="Emblem of India" width="36" height="44" class="w-9 h-11 object-contain shrink-0" />
-              <div>
-                <span class="font-bold text-lg text-white leading-tight block">MPLADS Risk Monitor</span>
-                <span class="text-[10px] text-cyan-200 uppercase tracking-wider font-semibold">SIH 2026 Prototype</span>
-              </div>
-            </a>
-            <nav aria-label="Main Navigation">
-              <ul class="flex gap-4 text-xs font-semibold">
-                <li><a href="/about" class="text-slate-300 hover:text-white">About</a></li>
-                <li><a href="/data-sources" class="text-slate-300 hover:text-white">Data Sources</a></li>
-                <li><a href="/methodology" class="text-slate-300 hover:text-white">Methodology</a></li>
-              </ul>
-            </nav>
-          </div>
-          <div>
-            <a href="/login" class="px-3.5 py-1.5 bg-[#123b63] border border-white/20 text-white rounded text-xs font-semibold hover:bg-white/10">Portal Login</a>
-          </div>
-        </div>
-      </header>
-      <main id="main-content" class="max-w-7xl mx-auto px-4 py-8">
-        <h1 class="text-3xl font-extrabold text-[#123b63]">About MPLADS Risk Monitor</h1>
-        <p class="mt-2 text-slate-600">An independent research and engineering prototype engineered to demonstrate how public datasets, automated anomaly heuristics, and geospatial intelligence can strengthen parliamentary fund monitoring in India.</p>
-        <section class="mt-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
-          <strong>Independent Prototype Notice:</strong> Developed exclusively for the Smart India Hackathon (SIH) 2026 evaluation. Not affiliated with, operated by, or endorsed by the Government of India or MoSPI.
-        </section>
-        <section class="mt-8">
-          <h2 class="text-xl font-bold text-[#123b63]">Problem Statement & Context</h2>
-          <p class="mt-2 text-sm text-slate-700 leading-relaxed">Under the Member of Parliament Local Area Development Scheme (MPLADS), each MP is entitled to recommend developmental works to the tune of ₹5 Crore per annum to their respective District Authorities. Tracking across 543 Lok Sabha constituencies frequently faces sanction delays, unspent balances, and execution backlogs.</p>
-        </section>
-      </main>
-    `,
-  },
-  {
-    route: '/data-sources',
-    outputPath: path.join(distDir, 'data-sources/index.html'),
-    title: 'Data Sources & Integrity | MPLADS Risk Monitor',
-    description: 'Understand data provenance, derived metrics, and demonstration datasets utilized by the MPLADS Risk Monitor SIH prototype.',
-    canonical: 'https://mplad-risk-monitor.vercel.app/data-sources',
-    content: `
-      <header class="bg-[#0b2545] text-white px-4 py-3 border-b border-white/10">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-          <div class="flex items-center gap-6">
-            <a href="/" class="flex items-center gap-3">
-              <img src="/images/emblem.png" alt="Emblem of India" width="36" height="44" class="w-9 h-11 object-contain shrink-0" />
-              <div>
-                <span class="font-bold text-lg text-white leading-tight block">MPLADS Risk Monitor</span>
-                <span class="text-[10px] text-cyan-200 uppercase tracking-wider font-semibold">SIH 2026 Prototype</span>
-              </div>
-            </a>
-            <nav aria-label="Main Navigation">
-              <ul class="flex gap-4 text-xs font-semibold">
-                <li><a href="/about" class="text-slate-300 hover:text-white">About</a></li>
-                <li><a href="/data-sources" class="text-slate-300 hover:text-white">Data Sources</a></li>
-                <li><a href="/methodology" class="text-slate-300 hover:text-white">Methodology</a></li>
-              </ul>
-            </nav>
-          </div>
-          <div>
-            <a href="/login" class="px-3.5 py-1.5 bg-[#123b63] border border-white/20 text-white rounded text-xs font-semibold hover:bg-white/10">Portal Login</a>
-          </div>
-        </div>
-      </header>
-      <main id="main-content" class="max-w-7xl mx-auto px-4 py-8">
-        <h1 class="text-3xl font-extrabold text-[#123b63]">Data Sources, Derived Metrics & Synthesis Disclosures</h1>
-        <p class="mt-2 text-slate-600">Transparent disclosure of data origins, computational formulas, demonstration datasets, and analytical boundaries.</p>
-        <section class="mt-6 p-4 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-950 text-xs">
-          <strong>Demonstration & Synthetic Data Disclosure:</strong> Utilizes demonstration baseline snapshots and synthetic project scenarios to evaluate 543 constituencies. Not to be cited as official audit findings against specific representatives.
-        </section>
-        <section class="mt-8">
-          <h2 class="text-xl font-bold text-[#123b63]">1. Official Public Reference Sources</h2>
-          <p class="mt-2 text-sm text-slate-700">MoSPI MPLADS Portal (mplads.gov.in), Open Government Data Platform India (data.gov.in), and Survey of India parliamentary boundaries GIS.</p>
-        </section>
-      </main>
-    `,
-  },
-  {
-    route: '/methodology',
-    outputPath: path.join(distDir, 'methodology/index.html'),
-    title: 'Risk Scoring Methodology & Analytics | MPLADS Risk Monitor',
-    description: 'Understand the 8-step anomaly detection pipeline, composite scoring weights, and heuristic risk algorithms powering the MPLADS Risk Monitor.',
-    canonical: 'https://mplad-risk-monitor.vercel.app/methodology',
-    content: `
-      <header class="bg-[#0b2545] text-white px-4 py-3 border-b border-white/10">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-          <div class="flex items-center gap-6">
-            <a href="/" class="flex items-center gap-3">
-              <img src="/images/emblem.png" alt="Emblem of India" width="36" height="44" class="w-9 h-11 object-contain shrink-0" />
-              <div>
-                <span class="font-bold text-lg text-white leading-tight block">MPLADS Risk Monitor</span>
-                <span class="text-[10px] text-cyan-200 uppercase tracking-wider font-semibold">SIH 2026 Prototype</span>
-              </div>
-            </a>
-            <nav aria-label="Main Navigation">
-              <ul class="flex gap-4 text-xs font-semibold">
-                <li><a href="/about" class="text-slate-300 hover:text-white">About</a></li>
-                <li><a href="/data-sources" class="text-slate-300 hover:text-white">Data Sources</a></li>
-                <li><a href="/methodology" class="text-slate-300 hover:text-white">Methodology</a></li>
-              </ul>
-            </nav>
-          </div>
-          <div>
-            <a href="/login" class="px-3.5 py-1.5 bg-[#123b63] border border-white/20 text-white rounded text-xs font-semibold hover:bg-white/10">Portal Login</a>
-          </div>
-        </div>
-      </header>
-      <main id="main-content" class="max-w-7xl mx-auto px-4 py-8">
-        <h1 class="text-3xl font-extrabold text-[#123b63]">Risk Scoring Methodology & Anomaly Heuristics</h1>
-        <p class="mt-2 text-slate-600">Full technical breakdown of the 8-step analytical pipeline, statistical indicator formulas, and composite risk scoring weights.</p>
-        <section class="mt-6 p-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs">
-          <strong>Prioritization Signals Notice:</strong> Risk scores are heuristic indicators to assist administrators in spotting bottlenecks. They do not constitute proof or allegations of financial wrongdoing.
-        </section>
-        <section class="mt-8">
-          <h2 class="text-xl font-bold text-[#123b63]">Composite Risk Formula</h2>
-          <p class="mt-2 text-xs font-mono bg-slate-100 p-3 rounded">Risk Score = (0.35 × Utilisation_Lag) + (0.25 × Sanction_Delay) + (0.20 × Cost_Variance) + (0.20 × Execution_Lag)</p>
-        </section>
-      </main>
-    `,
-  },
-];
+async function runPrerender() {
+  try {
+    // Compile the SSR bundle in production mode using the project's Vite config
+    await viteBuild({
+      root: projectRoot,
+      configFile: path.join(projectRoot, 'vite.config.js'),
+      mode: 'production',
+      logLevel: 'silent',
+      build: {
+        ssr: path.join(projectRoot, 'src/entry-server.jsx'),
+        outDir: ssrTempDir,
+        emptyOutDir: true,
+        rollupOptions: {
+          output: {
+            format: 'esm',
+          },
+        },
+      },
+    });
 
-for (const page of pages) {
-  let html = template;
+    const serverEntryPath = path.join(ssrTempDir, 'entry-server.js');
+    const serverEntryUrl = pathToFileURL(serverEntryPath).href;
+    const { renderRouteToHtml } = await import(serverEntryUrl);
 
-  // Replace Title
-  html = html.replace(/<title>.*?<\/title>/, `<title>${page.title}</title>`);
+    // 1. Prerender public SEO routes
+    for (const route of PRERENDER_ROUTES) {
+      const renderedMarkup = await renderRouteToHtml(route);
 
-  // Replace Meta Description
-  html = html.replace(
-    /<meta name="description" content=".*?"\s*\/?>/,
-    `<meta name="description" content="${page.description}" />`
-  );
+      if (!renderedMarkup || renderedMarkup.includes('Loading Portal...')) {
+        throw new Error(
+          `Prerendered output for "${route}" failed validation (empty or stuck in loading fallback).`
+        );
+      }
 
-  // Replace Canonical Link
-  html = html.replace(
-    /<link rel="canonical" href=".*?"\s*\/?>/,
-    `<link rel="canonical" href="${page.canonical}" />`
-  );
+      if (!/<h1[\s>]/i.test(renderedMarkup)) {
+        throw new Error(
+          `Prerendered output for "${route}" is missing an <h1> heading.`
+        );
+      }
 
-  // Replace Open Graph metadata
-  html = html.replace(
-    /<meta property="og:title" content=".*?"\s*\/?>/,
-    `<meta property="og:title" content="${page.title}" />`
-  );
-  html = html.replace(
-    /<meta property="og:description" content=".*?"\s*\/?>/,
-    `<meta property="og:description" content="${page.description}" />`
-  );
-  html = html.replace(
-    /<meta property="og:url" content=".*?"\s*\/?>/,
-    `<meta property="og:url" content="${page.canonical}" />`
-  );
+      let html = templateHtml.replace(
+        /<div id="root"><\/div>/,
+        `<div id="root" data-ssr-route="${route}">${renderedMarkup}</div>`
+      );
 
-  // Inject Static Pre-rendered HTML inside <div id="root">
-  html = html.replace(
-    /<div id="root"><\/div>/,
-    `<div id="root">${page.content}</div>`
-  );
+      const metadata = getRouteMetadata(route);
+      html = applyMetadataToHtml(html, metadata);
 
-  // Ensure output directory exists
-  const outDir = path.dirname(page.outputPath);
-  if (!fs.existsSync(outDir)) {
-    fs.mkdirSync(outDir, { recursive: true });
+      const outputPath =
+        route === '/'
+          ? path.join(distDir, 'index.html')
+          : path.join(distDir, route.replace(/^\//, ''), 'index.html');
+
+      fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+      fs.writeFileSync(outputPath, html, 'utf8');
+      console.log(`Prerendered ${route} -> ${outputPath}`);
+    }
+
+    // 2. Prerender Vercel static 404.html directly from the React NotFoundPage component
+    const notFoundMarkup = await renderRouteToHtml('/__not_found__');
+    if (!notFoundMarkup || notFoundMarkup.includes('Loading Portal...')) {
+      throw new Error('Prerendered output for 404.html failed validation.');
+    }
+
+    let notFoundHtml = templateHtml.replace(
+      /<div id="root"><\/div>/,
+      `<div id="root" data-ssr-route="__404__">${notFoundMarkup}</div>`
+    );
+    notFoundHtml = applyMetadataToHtml(notFoundHtml, NOT_FOUND_METADATA);
+    const notFoundOutputPath = path.join(distDir, '404.html');
+    fs.writeFileSync(notFoundOutputPath, notFoundHtml, 'utf8');
+    console.log(`Prerendered 404 -> ${notFoundOutputPath}`);
+
+    // 3. Generate sitemap.xml in dist/ (and keep public/sitemap.xml aligned) from single source of truth
+    const sitemapXml = buildSitemapXml();
+    const distSitemapPath = path.join(distDir, 'sitemap.xml');
+    const publicSitemapPath = path.join(projectRoot, 'public', 'sitemap.xml');
+    fs.writeFileSync(distSitemapPath, sitemapXml, 'utf8');
+    fs.writeFileSync(publicSitemapPath, sitemapXml, 'utf8');
+    console.log(`Generated sitemap.xml -> ${distSitemapPath}`);
+
+    console.log('React SSR prerendering and sitemap generation completed successfully.');
+  } finally {
+    fs.rmSync(ssrTempDir, { recursive: true, force: true });
   }
-
-  fs.writeFileSync(page.outputPath, html, 'utf8');
-  console.log(`Prerendered ${page.route} -> ${page.outputPath}`);
 }
 
-console.log('Prerendering completed successfully.');
+runPrerender().catch((err) => {
+  console.error('Prerendering failed:', err);
+  process.exit(1);
+});

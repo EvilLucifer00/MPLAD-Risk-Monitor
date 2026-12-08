@@ -2,60 +2,159 @@ import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import { MapContainer, GeoJSON, ZoomControl } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import { getConstituencyData, getRiskColor, getRiskLevel } from '../../data/riskData';
 import RiskLegend from './RiskLegend';
 import ConstituencyPanel from './ConstituencyPanel';
+import AccessibleConstituencyList from './AccessibleConstituencyList';
 import { useGeoData } from '../../api/queries';
 
+function getDeterministicAnimDelay(pcId) {
+  const numeric = Number(pcId) || 0;
+  return (((numeric % 29) + 29) % 29) / 29 * 0.45;
+}
+
+function getLevelBadgeClass(lvl) {
+  const base = 'inline-block px-1.5 py-0.5 rounded text-[0.7rem] font-bold mt-1';
+  switch (lvl) {
+    case 'VERY LOW':
+      return `${base} bg-green-100 text-green-900`;
+    case 'LOW':
+      return `${base} bg-green-200 text-green-900`;
+    case 'MODERATE':
+      return `${base} bg-yellow-200 text-yellow-900`;
+    case 'HIGH':
+      return `${base} bg-orange-200 text-orange-950`;
+    case 'CRITICAL':
+      return `${base} bg-red-200 text-red-900`;
+    default:
+      return `${base} bg-slate-100 text-slate-700`;
+  }
+}
+
+/**
+ * Builds a DOM node with safe textContent assignments so dataset-derived strings
+ * cannot inject markup into Leaflet hover tooltips.
+ */
+function buildSafeTooltipNode({ pcName, stName, score, level }) {
+  const container = document.createElement('div');
+  container.className = 'font-sans';
+
+  const titleEl = document.createElement('strong');
+  titleEl.className = 'text-slate-900 text-base block';
+  titleEl.textContent = pcName || 'Unknown Constituency';
+
+  const stateEl = document.createElement('span');
+  stateEl.className = 'text-xs text-slate-600 font-medium block';
+  stateEl.textContent = stName || 'Unknown State';
+
+  const bodyEl = document.createElement('div');
+  bodyEl.className = 'mt-1.5 text-slate-700 text-sm';
+
+  const scoreLabel = document.createTextNode('Risk Score: ');
+  const scoreValue = document.createElement('strong');
+  scoreValue.className = 'text-slate-900';
+  scoreValue.textContent = score !== null && score !== undefined ? String(score) : 'No Data';
+
+  const lineBreak = document.createElement('br');
+  const levelLabel = document.createTextNode('Level: ');
+  const levelBadge = document.createElement('span');
+  levelBadge.className = getLevelBadgeClass(level);
+  levelBadge.textContent = level || 'No Data';
+
+  bodyEl.append(scoreLabel, scoreValue, lineBreak, levelLabel, levelBadge);
+  container.append(titleEl, stateEl, bodyEl);
+  return container;
+}
+
 const RiskMap = ({ searchTerm, filterState, filterRisk, setStatesList }) => {
-  const { data: geoData } = useGeoData();
+  const { data: geoData, isLoading, isError, refetch } = useGeoData();
   const [selectedConstituency, setSelectedConstituency] = useState(null);
   const [hoveredRiskLevel, setHoveredRiskLevel] = useState(null);
-  
+  const [viewMode, setViewMode] = useState('map'); // 'map' | 'directory'
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false
+  );
+
   const mapRef = useRef();
   const geoJsonRef = useRef();
   const styleFeatureRef = useRef();
   const selectedConstituencyRef = useRef(selectedConstituency);
-  const filtersRef = useRef({ filterState, filterRisk, searchTerm, hoveredRiskLevel });
+
+  const normalizedSearch = useMemo(() => (searchTerm || '').trim().toLowerCase(), [searchTerm]);
+
+  const filtersRef = useRef({
+    filterState,
+    filterRisk,
+    normalizedSearch,
+    hoveredRiskLevel,
+  });
 
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   const initialZoom = isMobile ? 3.9 : 4.7;
   const initialCenter = useMemo(() => (isMobile ? [23.3, 83.5] : [23, 82.5]), [isMobile]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e) => setPrefersReducedMotion(e.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
     selectedConstituencyRef.current = selectedConstituency;
   }, [selectedConstituency]);
 
   useEffect(() => {
-    filtersRef.current = { filterState, filterRisk, searchTerm, hoveredRiskLevel };
-  }, [filterState, filterRisk, searchTerm, hoveredRiskLevel]);
+    filtersRef.current = { filterState, filterRisk, normalizedSearch, hoveredRiskLevel };
+  }, [filterState, filterRisk, normalizedSearch, hoveredRiskLevel]);
+
+  const sortedStates = useMemo(() => {
+    if (!geoData?.features) return [];
+    const states = new Set();
+    for (const feature of geoData.features) {
+      if (feature.properties?.st_name) {
+        states.add(feature.properties.st_name);
+      }
+    }
+    return Array.from(states).sort();
+  }, [geoData]);
 
   useEffect(() => {
-    if (geoData?.features && setStatesList) {
-      const states = new Set();
-      geoData.features.forEach((feature) => {
-        if (feature.properties?.st_name) {
-          states.add(feature.properties.st_name);
-        }
-      });
-      setStatesList(Array.from(states).sort());
+    if (setStatesList && sortedStates.length > 0) {
+      setStatesList(sortedStates);
     }
-  }, [geoData, setStatesList]);
+  }, [sortedStates, setStatesList]);
 
-  // Handler to smoothly return map to initial position and clear selection
   const handleClosePanel = useCallback(() => {
     setSelectedConstituency(null);
     const map = mapRef.current;
     if (map) {
-      map.flyTo(initialCenter, initialZoom, {
-        duration: 0.8,
-        easeLinearity: 0.25
-      });
+      if (prefersReducedMotion) {
+        map.setView(initialCenter, initialZoom, { animate: false });
+      } else {
+        map.flyTo(initialCenter, initialZoom, { duration: 0.8, easeLinearity: 0.25 });
+      }
     }
-  }, [initialCenter, initialZoom]);
+  }, [initialCenter, initialZoom, prefersReducedMotion]);
 
-  // Close panel and reset map if Escape key is pressed
+  const handleSelectConstituencyRecord = useCallback(
+    (record, targetLayer = null) => {
+      setSelectedConstituency(record);
+      const map = mapRef.current;
+      if (map && targetLayer?.getBounds) {
+        const isMobileView = typeof window !== 'undefined' && window.innerWidth < 768;
+        const flyOptions = isMobileView
+          ? { padding: [40, 40], maxZoom: 8, duration: prefersReducedMotion ? 0 : 0.8, animate: !prefersReducedMotion }
+          : { paddingTopLeft: [40, 40], paddingBottomRight: [360, 40], maxZoom: 8.5, duration: prefersReducedMotion ? 0 : 0.8, animate: !prefersReducedMotion };
+        map.flyToBounds(targetLayer.getBounds(), flyOptions);
+      }
+    },
+    [prefersReducedMotion]
+  );
+
+  // Close panel and reset map when Escape is pressed
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && selectedConstituencyRef.current) {
@@ -66,7 +165,7 @@ const RiskMap = ({ searchTerm, filterState, filterRisk, setStatesList }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleClosePanel]);
 
-  // Debounced map resize invalidation to keep canvas viewport crisp without layout thrash
+  // Debounced resize handler keeps Leaflet canvas aligned cleanly
   useEffect(() => {
     let timeoutId;
     const handleResize = () => {
@@ -85,10 +184,21 @@ const RiskMap = ({ searchTerm, filterState, filterRisk, setStatesList }) => {
     };
   }, []);
 
-  // Reset map when clicking on the empty background of the map
+  // Recompute map container sizing when switching back from accessible directory view
+  useEffect(() => {
+    if (viewMode === 'map' && mapRef.current) {
+      const id = setTimeout(() => {
+        mapRef.current?.invalidateSize({ animate: false });
+      }, 50);
+      return () => clearTimeout(id);
+    }
+    return undefined;
+  }, [viewMode]);
+
+  // Reset map selection when clicking on empty map background
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map) return undefined;
 
     const onMapClick = () => {
       if (selectedConstituencyRef.current) {
@@ -100,267 +210,289 @@ const RiskMap = ({ searchTerm, filterState, filterRisk, setStatesList }) => {
     return () => {
       map.off('click', onMapClick);
     };
-  }, [handleClosePanel]);
+  }, [handleClosePanel, viewMode, geoData]);
 
-  const styleFeature = (feature) => {
-    const pcId = feature.properties.pc_id; // Unique identifier
-    const data = getConstituencyData(pcId);
-    const score = data ? data.risk_score : null;
-    const rLevel = data ? getRiskLevel(score) : 'No Data';
-    const color = getRiskColor(score);
-    
-    // Check if feature is excluded by filter criteria
-    let isFilterExcluded = false;
-    
-    if (filterState && feature.properties.st_name !== filterState) {
-      isFilterExcluded = true;
+  const isFeatureExcluded = useCallback((feature, rLevel, activeFilters) => {
+    if (activeFilters.filterState && feature.properties.st_name !== activeFilters.filterState) {
+      return true;
     }
-    
-    if (filterRisk && filterRisk !== rLevel && filterRisk !== 'ALL') {
-      isFilterExcluded = true;
+    if (activeFilters.filterRisk && activeFilters.filterRisk !== rLevel && activeFilters.filterRisk !== 'ALL') {
+      return true;
     }
-
-    if (hoveredRiskLevel && rLevel !== hoveredRiskLevel) {
-      isFilterExcluded = true;
+    if (activeFilters.hoveredRiskLevel && rLevel !== activeFilters.hoveredRiskLevel) {
+      return true;
     }
-
-    if (searchTerm) {
+    if (activeFilters.normalizedSearch) {
       const pcName = (feature.properties.pc_name || '').toLowerCase();
-      if (!pcName.includes(searchTerm.toLowerCase())) {
-        isFilterExcluded = true;
+      if (!pcName.includes(activeFilters.normalizedSearch)) {
+        return true;
       }
     }
+    return false;
+  }, []);
 
-    // Selection dimming: when a constituency is selected, all others are dimmed
-    const isSelected = selectedConstituency && selectedConstituency.pc_id === pcId;
-    const isSelectionDimmed = Boolean(selectedConstituency && !isSelected);
-    const isDimmed = isFilterExcluded || isSelectionDimmed;
+  const styleFeature = useCallback(
+    (feature) => {
+      const pcId = feature.properties.pc_id;
+      const data = getConstituencyData(pcId);
+      const score = data ? data.risk_score : null;
+      const rLevel = data ? getRiskLevel(score) : 'No Data';
+      const color = getRiskColor(score);
 
-    // Set custom class for animations (random delay for staggered load, pulse for critical)
-    const animDelay = Math.random() * 0.8;
-    let baseClass = '';
-    if (!isDimmed && !isSelected) {
-      baseClass = rLevel === 'CRITICAL' ? 'map-path-critical' : 'map-path-load';
-    }
+      const excluded = isFeatureExcluded(feature, rLevel, {
+        filterState,
+        filterRisk,
+        normalizedSearch,
+        hoveredRiskLevel,
+      });
 
-    if (isSelected) {
+      const isSelected = Boolean(selectedConstituency && selectedConstituency.pc_id === pcId);
+      const isDimmed = excluded || Boolean(selectedConstituency && !isSelected);
+      const animDelay = prefersReducedMotion ? 0 : getDeterministicAnimDelay(pcId);
+
+      let baseClass = '';
+      if (!prefersReducedMotion && !isDimmed && !isSelected) {
+        baseClass = rLevel === 'CRITICAL' ? 'map-path-critical' : 'map-path-load';
+      }
+
+      if (isSelected) {
+        return {
+          fillColor: color,
+          weight: 2.5,
+          opacity: 1,
+          color: '#0f172a',
+          fillOpacity: 1,
+          className: `${baseClass} ${pcId} map-feature-selected`.trim(),
+          style: prefersReducedMotion ? undefined : { animationDelay: `${animDelay}s` },
+        };
+      }
+
       return {
         fillColor: color,
-        weight: 2.5,
-        opacity: 1,
-        color: '#0f172a',
-        fillOpacity: 1,
-        className: `${baseClass} ${pcId} map-feature-selected`,
-        style: { animationDelay: `${animDelay}s` }
+        weight: 0.5,
+        opacity: isDimmed ? 0.2 : 1,
+        color: 'white',
+        fillOpacity: isDimmed ? 0.15 : 0.9,
+        className: `${baseClass} ${pcId}`.trim(),
+        style: prefersReducedMotion ? undefined : { animationDelay: `${animDelay}s` },
       };
-    }
-
-    return {
-      fillColor: color,
-      weight: 0.5,
-      opacity: isDimmed ? 0.2 : 1,
-      color: 'white',
-      fillOpacity: isDimmed ? 0.15 : 0.9,
-      className: `${baseClass} ${pcId}`,
-      style: { animationDelay: `${animDelay}s` }
-    };
-  };
+    },
+    [filterState, filterRisk, normalizedSearch, hoveredRiskLevel, selectedConstituency, prefersReducedMotion, isFeatureExcluded]
+  );
 
   useEffect(() => {
     styleFeatureRef.current = styleFeature;
-  });
+  }, [styleFeature]);
 
-  const onEachFeature = (feature, layer) => {
-    const pcId = feature.properties.pc_id;
-    const pcName = feature.properties.pc_name;
-    const stName = feature.properties.st_name;
-    const data = getConstituencyData(pcId);
-    
-    const score = data ? data.risk_score : 'No Data';
-    const level = data ? getRiskLevel(data.risk_score) : 'No Data';
+  const onEachFeature = useCallback(
+    (feature, layer) => {
+      const pcId = feature.properties.pc_id;
+      const pcName = feature.properties.pc_name;
+      const stName = feature.properties.st_name;
+      const data = getConstituencyData(pcId);
 
-    const getLevelClasses = (lvl) => {
-      const base = "inline-block px-1.5 py-0.5 rounded text-[0.7rem] font-bold mt-1";
-      switch(lvl) {
-        case 'VERY LOW': return `${base} bg-green-100/80 text-green-800`;
-        case 'LOW': return `${base} bg-green-200/80 text-green-800`;
-        case 'MODERATE': return `${base} bg-yellow-200/80 text-yellow-800`;
-        case 'HIGH': return `${base} bg-orange-200/80 text-orange-900`;
-        case 'CRITICAL': return `${base} bg-red-200/80 text-red-800`;
-        default: return `${base} bg-slate-100/80 text-slate-600`;
-      }
-    };
+      const score = data ? data.risk_score : null;
+      const level = data ? getRiskLevel(data.risk_score) : 'No Data';
 
-    // Tooltip for hover
-    layer.bindTooltip(
-      `<div class="font-sans">
-        <strong class="text-slate-900 text-base">${pcName}</strong><br/>
-        <span class="text-xs text-slate-500 font-medium">${stName}</span><br/>
-        <div class="mt-1.5 text-slate-700 text-sm">
-          Risk Score: <strong class="text-slate-900">${score}</strong><br/>
-          Level: <span class="${getLevelClasses(level)}">${level}</span>
-        </div>
-      </div>`,
-      { sticky: true, className: '!bg-white/95 !border-0 !rounded-lg !shadow-md !px-4 !py-3 before:!hidden' }
-    );
-
-    // Event handlers
-    layer.on({
-      mouseover: (e) => {
-        const l = e.target;
-        const currentFilters = filtersRef.current;
-        const currentSelected = selectedConstituencyRef.current;
-        const currentData = getConstituencyData(pcId);
-        const currentLevel = currentData ? getRiskLevel(currentData.risk_score) : 'No Data';
-
-        // Check if feature is excluded by search/filters
-        let isFilterExcluded = false;
-        if (currentFilters.filterState && feature.properties.st_name !== currentFilters.filterState) isFilterExcluded = true;
-        if (currentFilters.filterRisk && currentFilters.filterRisk !== currentLevel && currentFilters.filterRisk !== 'ALL') isFilterExcluded = true;
-        if (currentFilters.searchTerm) {
-          const name = (feature.properties.pc_name || '').toLowerCase();
-          if (!name.includes(currentFilters.searchTerm.toLowerCase())) isFilterExcluded = true;
+      layer.bindTooltip(
+        () => buildSafeTooltipNode({ pcName, stName, score, level }),
+        {
+          sticky: true,
+          className: '!bg-white/95 !border-0 !rounded-lg !shadow-md !px-4 !py-3 before:!hidden',
         }
-        if (isFilterExcluded) return;
+      );
 
-        // If this is the currently selected constituency, keep its prominent style
-        if (currentSelected && currentSelected.pc_id === pcId) {
-          return;
-        }
+      layer.on({
+        mouseover: (e) => {
+          const targetLayer = e.target;
+          const currentFilters = filtersRef.current;
+          const currentSelected = selectedConstituencyRef.current;
+          const currentData = getConstituencyData(pcId);
+          const currentLevel = currentData ? getRiskLevel(currentData.risk_score) : 'No Data';
 
-        l.setStyle({
-          weight: 2,
-          color: '#334155',
-          fillOpacity: 0.9,
-          opacity: 1
-        });
-        l.bringToFront();
-      },
-      mouseout: (e) => {
-        if (styleFeatureRef.current) {
-          e.target.setStyle(styleFeatureRef.current(e.target.feature));
-        }
-      },
-      click: (e) => {
-        L.DomEvent.stopPropagation(e);
+          if (isFeatureExcluded(feature, currentLevel, currentFilters)) return;
+          if (currentSelected && currentSelected.pc_id === pcId) return;
 
-        const currentFilters = filtersRef.current;
-        const currentData = getConstituencyData(pcId);
-        const currentLevel = currentData ? getRiskLevel(currentData.risk_score) : 'No Data';
+          targetLayer.setStyle({
+            weight: 2,
+            color: '#334155',
+            fillOpacity: 0.9,
+            opacity: 1,
+          });
+          targetLayer.bringToFront();
+        },
+        mouseout: (e) => {
+          if (styleFeatureRef.current) {
+            e.target.setStyle(styleFeatureRef.current(e.target.feature));
+          }
+        },
+        click: (e) => {
+          L.DomEvent.stopPropagation(e);
+          const currentFilters = filtersRef.current;
+          const currentData = getConstituencyData(pcId);
+          const currentLevel = currentData ? getRiskLevel(currentData.risk_score) : 'No Data';
 
-        // Ignore clicks on features excluded by current filters
-        let isFilterExcluded = false;
-        if (currentFilters.filterState && feature.properties.st_name !== currentFilters.filterState) isFilterExcluded = true;
-        if (currentFilters.filterRisk && currentFilters.filterRisk !== currentLevel && currentFilters.filterRisk !== 'ALL') isFilterExcluded = true;
-        if (currentFilters.searchTerm) {
-          const name = (feature.properties.pc_name || '').toLowerCase();
-          if (!name.includes(currentFilters.searchTerm.toLowerCase())) isFilterExcluded = true;
-        }
-        if (isFilterExcluded) return;
+          if (isFeatureExcluded(feature, currentLevel, currentFilters)) return;
 
-        // Zoom smoothly into the selected constituency
-        const map = mapRef.current;
-        if (map) {
-          const isMobileView = typeof window !== 'undefined' && window.innerWidth < 768;
-          // Offset padding on desktop so details panel on the right doesn't obscure the constituency
-          const flyOptions = isMobileView
-            ? { padding: [40, 40], maxZoom: 8, duration: 0.8 }
-            : { paddingTopLeft: [40, 40], paddingBottomRight: [360, 40], maxZoom: 8.5, duration: 0.8 };
-          map.flyToBounds(e.target.getBounds(), flyOptions);
-        }
+          handleSelectConstituencyRecord(
+            currentData || {
+              pc_id: pcId,
+              pc_name: pcName,
+              st_name: stName,
+            },
+            e.target
+          );
+        },
+      });
+    },
+    [handleSelectConstituencyRecord, isFeatureExcluded]
+  );
 
-        // Set or switch selected constituency
-        setSelectedConstituency(data || {
-          pc_id: pcId,
-          pc_name: pcName,
-          st_name: stName
-        });
+  // Batch-update Leaflet path styles without remounting the 543-feature GeoJSON layer
+  useEffect(() => {
+    const group = geoJsonRef.current;
+    if (!group || !styleFeatureRef.current) return;
+
+    let selectedLayer = null;
+    group.eachLayer((layer) => {
+      if (!layer.feature) return;
+      const intendedStyle = styleFeatureRef.current(layer.feature);
+      layer.setStyle(intendedStyle);
+      if (selectedConstituency && selectedConstituency.pc_id === layer.feature.properties.pc_id) {
+        selectedLayer = layer;
       }
     });
-  };
-
-  useEffect(() => {
-    if (geoJsonRef.current) {
-      geoJsonRef.current.eachLayer((layer) => {
-        if (layer.feature) {
-          const intendedStyle = styleFeatureRef.current(layer.feature);
-          const isSelected = selectedConstituency && selectedConstituency.pc_id === layer.feature.properties.pc_id;
-          const isDimmed = intendedStyle.fillOpacity < 0.5;
-          const pcId = layer.feature.properties.pc_id;
-          const data = getConstituencyData(pcId);
-          const score = data ? data.risk_score : null;
-          const rLevel = data ? getRiskLevel(score) : 'No Data';
-
-          // Apply Leaflet native vector style
-          layer.setStyle(intendedStyle);
-
-          if (isSelected) {
-            layer.bringToFront();
-          }
-
-          // Direct SVG attribute updates if layer._path exists (for smooth CSS transitions)
-          if (layer._path) {
-            layer._path.classList.remove('map-path-critical', 'map-path-load', 'map-path-selected');
-
-            layer._path.style.opacity = isSelected ? '1' : (isDimmed ? '0.2' : '1');
-            layer._path.style.fillOpacity = isSelected ? '1' : (isDimmed ? '0.15' : '0.9');
-            layer._path.style.strokeOpacity = isSelected ? '1' : (isDimmed ? '0.2' : '1');
-            layer._path.style.fill = intendedStyle.fillColor;
-            layer._path.style.strokeWidth = isSelected ? '2.5' : '0.5';
-            layer._path.style.stroke = isSelected ? '#0f172a' : 'white';
-            layer._path.style.pointerEvents = 'auto';
-
-            if (!isDimmed && !isSelected && rLevel === 'CRITICAL') {
-              layer._path.classList.add('map-path-critical');
-            }
-          }
-        }
-      });
+    if (selectedLayer) {
+      selectedLayer.bringToFront();
     }
-  }, [filterState, filterRisk, searchTerm, hoveredRiskLevel, selectedConstituency]);
+  }, [filterState, filterRisk, normalizedSearch, hoveredRiskLevel, selectedConstituency, viewMode, geoData]);
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full h-full relative"
-    >
-      <MapContainer 
-          center={initialCenter} // Center of India (shifted for mobile)
-          zoom={initialZoom}
-          zoomSnap={0.2}
-          zoomDelta={0.2}
-          style={{ height: '100%', width: '100%', background: 'transparent' }}
-          zoomControl={false}
-          attributionControl={false}
-          preferCanvas={true}
-          ref={mapRef}
+    <MotionConfig reducedMotion="user">
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full h-full relative"
+      >
+      {/* Top-left Accessible Mode Switcher & Reset Control */}
+      <div
+        className="absolute top-2 left-2 z-[1200] flex items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg p-1 shadow-xs"
+        role="group"
+        aria-label="Constituency explorer view mode"
+      >
+        <button
+          type="button"
+          onClick={() => setViewMode('map')}
+          aria-pressed={viewMode === 'map'}
+          className={`px-2.5 py-1 min-h-[26px] rounded text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] ${
+            viewMode === 'map'
+              ? 'bg-[#123b63] text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
         >
-          <ZoomControl position="bottomleft" />
-          
-          {geoData && (
-            <GeoJSON 
-              data={geoData} 
-              style={styleFeature} 
-              onEachFeature={onEachFeature}
-              ref={geoJsonRef}
-            />
-          )}
-        </MapContainer>
+          Map View
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('directory')}
+          aria-pressed={viewMode === 'directory'}
+          className={`px-2.5 py-1 min-h-[26px] rounded text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] ${
+            viewMode === 'directory'
+              ? 'bg-[#123b63] text-white'
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          Accessible List
+        </button>
+      </div>
 
-        <RiskLegend 
-          onHoverLevel={setHoveredRiskLevel} 
-          hoveredRiskLevel={hoveredRiskLevel}
-        />
-        
-        {selectedConstituency && (
-          <ConstituencyPanel 
-            data={selectedConstituency} 
-            onClose={handleClosePanel} 
+      {viewMode === 'directory' ? (
+        <div className="w-full h-full pt-12">
+          <AccessibleConstituencyList
+            searchTerm={searchTerm}
+            filterState={filterState}
+            filterRisk={filterRisk}
+            hoveredRiskLevel={hoveredRiskLevel}
+            selectedConstituency={selectedConstituency}
+            onSelectConstituency={(item) => setSelectedConstituency(item)}
           />
-        )}
-    </motion.div>
+        </div>
+      ) : (
+        <>
+          {isLoading && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-700"
+            >
+              <div className="w-7 h-7 border-2 border-[#123b63] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+              <p className="text-xs font-medium mt-3">Loading constituency boundaries...</p>
+            </div>
+          )}
+
+          {isError && !geoData && (
+            <div
+              role="alert"
+              className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-700 p-6 text-center"
+            >
+              <p className="text-sm font-semibold text-slate-900">Unable to load constituency boundary map</p>
+              <p className="text-xs text-slate-600 mt-1 mb-3">
+                You can switch to the Accessible List above or retry fetching the geospatial boundaries.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="px-3.5 py-2 rounded-lg bg-[#123b63] text-white text-xs font-semibold hover:bg-[#0c2a47] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
+              >
+                Retry Loading Map
+              </button>
+            </div>
+          )}
+
+          {!isLoading && !isError && (
+            <>
+              <MapContainer
+                center={initialCenter}
+                zoom={initialZoom}
+                zoomSnap={0.2}
+                zoomDelta={0.2}
+                style={{ height: '100%', width: '100%', background: 'transparent' }}
+                zoomControl={false}
+                attributionControl={false}
+                preferCanvas={true}
+                ref={mapRef}
+              >
+                <ZoomControl position="bottomleft" />
+
+                {geoData && (
+                  <GeoJSON
+                    key="india-geojson"
+                    data={geoData}
+                    style={styleFeature}
+                    onEachFeature={onEachFeature}
+                    ref={geoJsonRef}
+                  />
+                )}
+              </MapContainer>
+
+              <RiskLegend
+                onHoverLevel={setHoveredRiskLevel}
+                hoveredRiskLevel={hoveredRiskLevel}
+              />
+            </>
+          )}
+        </>
+      )}
+
+      {selectedConstituency && (
+        <ConstituencyPanel
+          data={selectedConstituency}
+          onClose={handleClosePanel}
+        />
+      )}
+      </motion.div>
+    </MotionConfig>
   );
 };
 

@@ -20,6 +20,7 @@ import {
 } from 'react-icons/tb';
 import { sendChatMessage } from '../../api/ragApi';
 import MarkdownMessage from './MarkdownMessage';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 // Sensible default and boundary dimensions
 const DEFAULT_WIDTH = 460; // Optimal golden ratio for desktop assistant dialog
@@ -123,21 +124,20 @@ const AiAssistantWidget = () => {
     return () => window.removeEventListener('resize', handleWindowResize);
   }, [isMaximized]);
 
-  // Handle ESC key: if maximized on desktop, exit full-screen first; otherwise close widget
-  useEffect(() => {
-    const handleEsc = (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        if (isMaximized && !isMobile) {
-          setIsMaximized(false);
-          setDimensions(prevDimensionsRef.current);
-        } else {
-          setIsOpen(false);
-        }
-      }
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, isMaximized, isMobile]);
+  // Handle ESC / close via dialog a11y hook: unmaximize desktop fullscreen first, otherwise close
+  const handleDismissWidget = useCallback(() => {
+    if (isMaximized && !isMobile) {
+      setIsMaximized(false);
+      setDimensions(prevDimensionsRef.current);
+    } else {
+      setIsOpen(false);
+    }
+  }, [isMaximized, isMobile]);
+
+  const dialogRef = useDialogA11y(isOpen, handleDismissWidget, {
+    trapFocus: true,
+    restoreFocus: true,
+  });
 
   // Prevent main page scrolling when the AI chatbot is open
   useEffect(() => {
@@ -454,6 +454,9 @@ const AiAssistantWidget = () => {
     >
       {/* Resizable / Fullscreen Chat Panel */}
       <div
+        ref={dialogRef}
+        hidden={!isOpen}
+        aria-hidden={!isOpen}
         role="dialog"
         aria-modal={isMobile || isMaximized ? "true" : "false"}
         aria-label="MPLADS Prototype Assistant"
@@ -476,7 +479,7 @@ const AiAssistantWidget = () => {
           isOpen
             ? 'scale-100 opacity-100 translate-y-0 pointer-events-auto'
             : 'scale-95 opacity-0 translate-y-3 pointer-events-none'
-        } motion-reduce:transition-opacity motion-reduce:scale-100 motion-reduce:translate-y-0`}
+        } motion-reduce:transition-none motion-reduce:scale-100 motion-reduce:translate-y-0`}
       >
         {/* Resize Handles (Top, Left, and Top-Left Corner) - ONLY ON DESKTOP */}
         {isOpen && !isMobile && !isMaximized && (
@@ -623,11 +626,18 @@ const AiAssistantWidget = () => {
                         <span>Public Guidelines Reference</span>
                       </span>
                       {msg.isTyping ? (
-                        <span className="text-[11px] text-slate-500 hover:text-[#123b63] font-medium">
-                          Click to skip
-                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleFastForward(msg.id);
+                          }}
+                          className="text-[11px] text-[#123b63] hover:underline font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] rounded px-1"
+                        >
+                          Skip animation
+                        </button>
                       ) : (
-                        <span className="text-[11px] text-slate-400 font-mono">
+                        <span className="text-[11px] text-slate-600 font-mono">
                           SIH Prototype
                         </span>
                       )}
@@ -643,7 +653,7 @@ const AiAssistantWidget = () => {
                         citations={msg.isTyping ? [] : msg.citations}
                       />
                       {msg.isTyping && (
-                        <span className="inline-block w-1.5 h-3.5 bg-[#123b63] rounded-full ml-1 animate-pulse align-middle" />
+                        <span className="inline-block w-1.5 h-3.5 bg-[#123b63] rounded-full ml-1 animate-pulse motion-reduce:animate-none align-middle" />
                       )}
                     </div>
                   </div>
@@ -703,10 +713,10 @@ const AiAssistantWidget = () => {
                   <TbShieldCheck size={16} className="text-emerald-400" />
                 </div>
                 <div className="p-3 px-4 rounded-xl rounded-tl-xs text-xs leading-relaxed shadow-2xs bg-white border border-slate-200 text-slate-700 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#123b63] animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#123b63] animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#123b63] animate-bounce" style={{ animationDelay: '300ms' }} />
-                  <span className="text-xs text-slate-500 font-medium ml-1">Analyzing statutory guidelines...</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#123b63] animate-bounce motion-reduce:animate-none" style={{ animationDelay: '0ms' }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#123b63] animate-bounce motion-reduce:animate-none" style={{ animationDelay: '150ms' }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#123b63] animate-bounce motion-reduce:animate-none" style={{ animationDelay: '300ms' }} />
+                  <span className="text-xs text-slate-600 font-medium ml-1">Analyzing statutory guidelines...</span>
                 </div>
               </div>
             )}
@@ -753,14 +763,15 @@ const AiAssistantWidget = () => {
           {/* Subtle pulse wave */}
           <div className="absolute inset-0 bg-cyan-500 rounded-full animate-ping opacity-25 motion-reduce:hidden pointer-events-none" />
           <button
+            type="button"
             onClick={() => setIsOpen(true)}
-            className="relative flex items-center justify-center w-14 h-14 rounded-full shadow-[0_4px_20px_rgba(18,59,99,0.35)] bg-gradient-to-br from-[#123b63] to-[#0c2a47] hover:from-[#0d2e4e] hover:to-[#081e33] text-white transition-all duration-200 ease-out hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan-500 group"
+            className="relative flex items-center justify-center w-14 h-14 rounded-full shadow-[0_4px_20px_rgba(18,59,99,0.35)] bg-gradient-to-br from-[#123b63] to-[#0c2a47] hover:from-[#0d2e4e] hover:to-[#081e33] text-white transition-all duration-200 ease-out hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan-500 group cursor-pointer"
             aria-label="Open MPLADS AI Assistant"
-            aria-expanded="false"
+            aria-expanded={isOpen}
           >
             <IconChatbot size={26} className="text-white drop-shadow-sm group-hover:scale-110 transition-transform duration-150" />
-            <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3" aria-hidden="true">
+              <span className="animate-ping motion-reduce:hidden absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 ring-2 ring-white"></span>
             </span>
           </button>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Toolbar from '../../components/shared/Toolbar';
 import Footer from '../../components/shared/Footer';
 import usePageSeo from '../../hooks/usePageSeo';
+import { ROUTE_METADATA } from '../../seo/routeMetadata';
 import {
   TbDatabase,
   TbShieldCheck,
@@ -15,10 +16,7 @@ import {
 } from 'react-icons/tb';
 
 const DataSourcesPage = () => {
-  usePageSeo(
-    'Data Sources & Data Integrity | MPLADS Risk Monitor',
-    'Understand data provenance, derived metrics, and demonstration datasets utilized by the MPLADS Risk Monitor SIH prototype.'
-  );
+  usePageSeo(ROUTE_METADATA['/data-sources']);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans antialiased text-slate-800">
@@ -106,19 +104,20 @@ const DataSourcesPage = () => {
                       href="https://mplads.gov.in"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-slate-400 hover:text-[#123b63]"
+                      className="text-slate-600 hover:text-[#123b63] w-7 h-7 flex items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
+                      aria-label="Open MoSPI MPLADS Portal (opens in new tab)"
                       title="Open portal"
                     >
-                      <TbExternalLink size={14} />
+                      <TbExternalLink size={15} aria-hidden="true" />
                     </a>
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     Official guidelines documentation, permissible works schedules, installment release rules,
-                    and statutory timeline specifications published by the Ministry of Statistics and Programme Implementation.
+                    and statutory processing timelines (75-day sanction norm, 45-day ineligibility notice) published by MoSPI.
                   </p>
                 </div>
-                <div className="mt-3 pt-2 border-t border-slate-200/60 text-[11px] text-slate-500 flex items-center gap-1.5">
-                  <TbCheck size={14} className="text-emerald-600" />
+                <div className="mt-3 pt-2 border-t border-slate-200/60 text-[11px] text-slate-600 flex items-center gap-1.5">
+                  <TbCheck size={14} className="text-emerald-700 shrink-0" aria-hidden="true" />
                   <span>Ground truth for statutory business rules</span>
                 </div>
               </div>
@@ -131,19 +130,20 @@ const DataSourcesPage = () => {
                       href="https://data.gov.in"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-slate-400 hover:text-[#123b63]"
+                      className="text-slate-600 hover:text-[#123b63] w-7 h-7 flex items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
+                      aria-label="Open Open Govt Data India Portal (opens in new tab)"
                       title="Open data portal"
                     >
-                      <TbExternalLink size={14} />
+                      <TbExternalLink size={15} aria-hidden="true" />
                     </a>
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Historical national aggregates, state-wise fund release ceilings (₹5 Cr/year/constituency),
+                    Historical national aggregates, annual statutory entitlement ceilings (₹5.00 Cr/year/constituency),
                     and published sector distributions across public infrastructure domains.
                   </p>
                 </div>
-                <div className="mt-3 pt-2 border-t border-slate-200/60 text-[11px] text-slate-500 flex items-center gap-1.5">
-                  <TbCheck size={14} className="text-emerald-600" />
+                <div className="mt-3 pt-2 border-t border-slate-200/60 text-[11px] text-slate-600 flex items-center gap-1.5">
+                  <TbCheck size={14} className="text-emerald-700 shrink-0" aria-hidden="true" />
                   <span>Baseline financial limits and categories</span>
                 </div>
               </div>
@@ -152,16 +152,16 @@ const DataSourcesPage = () => {
                 <div>
                   <h3 className="font-bold text-sm text-[#123b63] mb-1.5 flex items-center justify-between">
                     <span>Parliamentary Boundaries GIS</span>
-                    <TbMap2 size={15} className="text-slate-400" />
+                    <TbMap2 size={15} className="text-slate-600 shrink-0" aria-hidden="true" />
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Public domain Survey of India and Election Commission administrative boundary GeoJSON polygons
-                    for all 543 Lok Sabha constituencies, optimized for high-performance interactive rendering.
+                    Public administrative boundary GeoJSON polygons (`india_constituencies_simplified.geojson`)
+                    covering all 543 Lok Sabha constituencies with topology-preserving optimization.
                   </p>
                 </div>
-                <div className="mt-3 pt-2 border-t border-slate-200/60 text-[11px] text-slate-500 flex items-center gap-1.5">
-                  <TbCheck size={14} className="text-emerald-600" />
-                  <span>Geographic coordinates & boundary polygons</span>
+                <div className="mt-3 pt-2 border-t border-slate-200/60 text-[11px] text-slate-600 flex items-center gap-1.5">
+                  <TbCheck size={14} className="text-emerald-700 shrink-0" aria-hidden="true" />
+                  <span>Geographic coordinates &amp; boundary polygons</span>
                 </div>
               </div>
             </div>
@@ -244,19 +244,33 @@ const DataSourcesPage = () => {
 
             <div className="text-sm text-slate-600 space-y-3 leading-relaxed">
               <p>
-                In order to guarantee that hackathon evaluators can test every capability across the entire country:
+                To guarantee consistent evaluation across all 543 parliamentary constituencies without live government treasury APIs:
               </p>
               <ul className="list-disc pl-5 space-y-2 text-slate-700">
                 <li>
                   <strong>Constituency Risk Snapshot (<code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">constituencyRiskData.json</code>):</strong>
-                  Contains 543 baseline records. While constituency names, state boundaries, and Lok Sabha allocations are real,
-                  the specific numeric distribution of flagged works and composite scores are calibrated demonstration baselines designed to stress-test choropleth color grading and multi-level filtering.
+                  Contains 543 synthetic demonstration records keyed by <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">pc_id</code> with 5 sub-factor indicators (<code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">financial_risk</code>, <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">execution_risk</code>, <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">vendor_risk</code>, <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">geographic_risk</code>, <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">timeline_risk</code>) and overall 0–100 composite <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">risk_score</code>.
                 </li>
                 <li>
-                  <strong>Evaluation Demonstration Roles:</strong> Accounts such as <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">MP-001</code> (Member of Parliament) and <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">DM-001</code> (District Authority) access isolated database records demonstrating two-way recommendation and sanction review.
+                  <strong>Unavailable Live Information in Public Snapshots:</strong> Live treasury bank balances, sitting incumbent MP personal names, and vendor tax identifiers are intentionally excluded from the public observatory snapshot; any fields missing from a record render safely as <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">No Data</code>.
                 </li>
                 <li>
-                  <strong>Statutory Integrity:</strong> No actual public funds or legal liabilities are affected by actions submitted within this prototype.
+                  <strong>Evaluation Demonstration Roles:</strong> Accounts such as <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">MP-01</code> and <code className="text-xs font-mono bg-slate-100 px-1 py-0.5 rounded">DM-01</code> exercise isolated evaluation workflows in the{' '}
+                  <Link to="/about" className="font-semibold text-[#123b63] hover:underline">
+                    prototype role-based portals
+                  </Link>
+                  .
+                </li>
+                <li>
+                  <strong>Statutory Integrity:</strong> No actual public funds or legal liabilities are affected by actions submitted within this prototype. Inspect the full{' '}
+                  <Link to="/methodology" className="font-semibold text-[#123b63] hover:underline">
+                    0–100 Risk Scoring Methodology &amp; Heuristic Thresholds
+                  </Link>{' '}
+                  or return to the{' '}
+                  <Link to="/#geospatial-map" className="font-semibold text-[#123b63] hover:underline">
+                    interactive 543-constituency risk map
+                  </Link>
+                  .
                 </li>
               </ul>
             </div>

@@ -1,37 +1,56 @@
 # MPLADS Risk Monitor — Complete Technical Specification
 
-> Comprehensive system documentation, data dictionaries, API schemas, and architectural overview of the MPLADS Risk Monitor prototype for autonomous agents, large language models, and automated audit tools.
+> Technical system documentation, verified public data dictionaries, and architectural overview of the MPLADS Risk Monitor prototype for autonomous agents, large language models, and automated audit tools.
 
 ## Architecture Overview
 
 MPLADS (Member of Parliament Local Area Development Scheme) Risk Monitor is an independent prototype developed for the Smart India Hackathon (SIH) 2026. It is not affiliated with, operated by, or endorsed by the Government of India or the Ministry of Statistics and Programme Implementation (MoSPI).
 
-The platform demonstrates end-to-end monitoring across three primary tiers:
-1. Citizen Public Observatory: Full transparency on fund allocation (₹5 Cr / seat / year) and work progress across 543 Lok Sabha constituencies.
-2. Member of Parliament (MP) Workflow: Proposal recommendation, priority flagging, and fund utilization tracking demonstration.
-3. District Authority (DA) Workflow: Ground verification, contractor performance evaluation, technical sanction issuance, and fund disbursement monitoring demonstration.
+The application demonstrates workflows across three primary tiers:
+1. Citizen Public Observatory: Interactive 543-constituency choropleth map, accessible constituency directory table, and statutory scheme documentation.
+2. Member of Parliament (MP) Portal (Authenticated Demo): Proposal recommendation tracking, priority flagging, and expenditure views.
+3. District Authority (DA) Portal (Authenticated Demo): Proposal scrutiny, implementing agency directory, vendor watchlist, and review actions.
 
-## Data Schema & Metrics
+## Risk Classification Model (0–100 Scale)
 
-- `constituency_id`: Unique identifier (1 to 543) representing the parliamentary constituency.
-- `state_ut`: State or Union Territory name.
-- `mp_name`: Current sitting Member of Parliament representing the seat.
-- `allocated_funds_cr`: Total allocated funds in Crores of Rupees (₹).
-- `utilized_funds_cr`: Total utilized funds with verified expenditure receipts.
-- `utilization_rate`: Calculated percentage of allocated funds utilized.
-- `total_projects`: Count of works sanctioned under MPLADS guidelines.
-- `completed_projects`: Count of completed physical infrastructure assets.
-- `ongoing_projects`: Count of active construction/procurement works.
-- `risk_score`: Heuristic composite risk indicator normalized between 0.00 and 1.00 (Low: <0.35, Medium: 0.35–0.65, High: >0.65).
-- `anomaly_flags`: Algorithmic flags detecting discrepancies such as sanction delays (>75 days), execution lags (>12 months), or idle balances.
+The frontend classifies every `risk_score` on a calibrated **0 to 100** integer scale using `getRiskLevel()` in `src/data/riskData.js`:
+- `Very Low`: `0 <= risk_score < 20`
+- `Low`: `20 <= risk_score < 40`
+- `Moderate`: `40 <= risk_score < 60`
+- `High`: `60 <= risk_score < 80`
+- `Critical`: `risk_score >= 80`
+- `No Data`: `null` or `undefined`
 
-## Endpoints & Manifests
+## Public Dataset Schema (`constituencyRiskData.json`)
 
-- [Interactive Map View](https://mplad-risk-monitor.vercel.app/#geospatial-map): Client-side Leaflet and TopoJSON map rendering for 543 constituencies.
-- [National Statistics & Citizen Portal](https://mplad-risk-monitor.vercel.app/): Public dashboard for tracking regional development works and fund utilization.
-- [About the Project](https://mplad-risk-monitor.vercel.app/about): SIH hackathon background, problem statement, engineering architecture, and prototype scope.
-- [Data Sources & Integrity](https://mplad-risk-monitor.vercel.app/data-sources): Provenance disclosures detailing official reference portals, derived metric formulas, and synthetic demonstration datasets.
-- [Risk Methodology & Heuristics](https://mplad-risk-monitor.vercel.app/methodology): Technical documentation of the 8-step anomaly detection pipeline, composite scoring weights, and indicator formulas.
-- [Demonstration Sign In](https://mplad-risk-monitor.vercel.app/login): Prototype authentication for MPs and District Authorities.
-- [Agent Catalog (ARD)](https://mplad-risk-monitor.vercel.app/.well-known/ai-catalog.json): Machine-readable catalog complying with Agentic Resource Discovery v1.0.
-- [Sitemap](https://mplad-risk-monitor.vercel.app/sitemap.xml): XML sitemap.
+All 543 constituency records in the public frontend observatory come from `src/data/constituencyRiskData.json` and represent **synthetic / calibrated demonstration baseline metrics** keyed by ECI Parliamentary Constituency ID (`pc_id`).
+
+- `pc_id` (`integer`, required): Unique numeric constituency identifier matching GeoJSON `properties.pc_id`.
+- `constituency` (`string`, required): Parliamentary constituency name matching GeoJSON `properties.pc_name`.
+- `state` (`string`, required): State or Union Territory name matching GeoJSON `properties.st_name`.
+- `risk_score` (`number | null`, range `0–100`, unit: points): Composite heuristic risk score (synthetic baseline). Missing/null falls back to `No Data`.
+- `projects` (`integer | null`, unit: works): Total demonstration works simulated for the constituency.
+- `anomalies` (`integer | null`, unit: flags): Simulated flagged anomaly count.
+- `delayed_projects` (`integer | null`, unit: works): Simulated works exceeding statutory completion/sanction windows.
+- `financial_risk` (`number | null`, range `0–100`): Sub-factor indicator for utilization lag and fiscal variance (synthetic baseline).
+- `execution_risk` (`number | null`, range `0–100`): Sub-factor indicator for field implementation delays (synthetic baseline).
+- `vendor_risk` (`number | null`, range `0–100`): Sub-factor indicator for agency concentration heuristics (synthetic baseline).
+- `geographic_risk` (`number | null`, range `0–100`): Sub-factor indicator for regional terrain/access heuristics (synthetic baseline).
+- `timeline_risk` (`number | null`, range `0–100`): Sub-factor indicator for approval and milestone schedule delays (synthetic baseline).
+
+### Boundary GeoJSON Schema (`/data/india_constituencies_simplified.geojson`)
+
+- Geometry format: GeoJSON `FeatureCollection` containing 543 `Polygon` / `MultiPolygon` features rendered client-side via **React Leaflet** and **Leaflet**.
+- Retained feature properties: `pc_id` (integer), `pc_name` (string), `st_name` (string).
+- Note on unbundled / authenticated fields: Live bank balances, disbursement ledgers, sitting incumbent MP personal names, and vendor tax records are excluded from public snapshots and appear only within authenticated prototype workflows or future backend integrations.
+
+## Public Endpoints & Manifests
+
+- [Interactive Map & Accessible Directory](https://mplad-risk-monitor.vercel.app/#geospatial-map): Client-side React Leaflet + Leaflet GeoJSON choropleth and keyboard-accessible directory across 543 constituencies.
+- [National Statistics & Citizen Portal](https://mplad-risk-monitor.vercel.app/): Public dashboard and scheme overview.
+- [About the Project](https://mplad-risk-monitor.vercel.app/about): SIH 2026 hackathon background, architecture, and prototype scope.
+- [Data Sources & Integrity](https://mplad-risk-monitor.vercel.app/data-sources): Provenance disclosures separating official MoSPI/OGD rules, derived formulas, and synthetic baselines.
+- [Risk Methodology & Heuristics](https://mplad-risk-monitor.vercel.app/methodology): 8-step anomaly detection pipeline, weights, worked scoring example, and 0–100 risk thresholds.
+- [Demonstration Sign In](https://mplad-risk-monitor.vercel.app/login): Prototype login portal (`noindex, nofollow`).
+- [Agent Catalog (ARD)](https://mplad-risk-monitor.vercel.app/.well-known/ai-catalog.json): WebMCP / Agentic Resource Discovery manifest.
+- [Sitemap](https://mplad-risk-monitor.vercel.app/sitemap.xml): XML sitemap of indexable public URLs.

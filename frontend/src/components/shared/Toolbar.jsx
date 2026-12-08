@@ -27,7 +27,6 @@ const Toolbar = ({
           <Link
             to="/"
             className="flex items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] rounded-lg group shrink-0"
-            aria-label="MPLADS Risk Monitor Home"
           >
             <EmblemImage
               width="36"
@@ -48,6 +47,7 @@ const Toolbar = ({
                 Independent Analytics Prototype • SIH 2026
               </p>
             </div>
+            <span className="sr-only"> — Home</span>
           </Link>
 
           {/* Mobile Menu Hamburger Button */}
