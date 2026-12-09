@@ -37,7 +37,7 @@ const ConstituencyPanel = ({ data, onClose }) => {
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.15, ease: 'easeOut' }}
-      className="absolute inset-0 md:inset-auto md:top-10 md:right-0 md:bottom-auto md:w-84 lg:w-88 md:h-auto md:max-h-[calc(100%-1.5rem)] w-full h-full bg-white shadow-md z-[2000] flex flex-col rounded-none md:rounded-bl border-l border-b border-slate-300 overflow-hidden"
+      className="fixed inset-x-3 bottom-3 top-auto max-h-[78dvh] md:absolute md:inset-auto md:top-2 md:right-0 md:bottom-auto md:w-84 lg:w-88 md:h-auto md:max-h-[calc(100%-1rem)] bg-white shadow-xl md:shadow-md z-[2000] flex flex-col rounded-xl md:rounded-none md:rounded-l-lg border border-slate-300 overflow-hidden overscroll-contain"
     >
       {/* Universal Close Button */}
       <button

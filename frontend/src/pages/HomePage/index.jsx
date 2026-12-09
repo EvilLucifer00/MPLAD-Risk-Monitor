@@ -139,7 +139,7 @@ const Home = () => {
           {/* Left Column: Hero & Pillars */}
           <div className="w-full lg:w-[50%] py-4 lg:pr-6 flex flex-col border-b border-slate-200/80 pb-6 lg:border-b-0 lg:pb-4 lg:border-r">
             {/* Page 1 Hero Card */}
-            <div className="relative w-full mb-4 shadow-xl rounded-3xl shrink-0 overflow-hidden isolate transform-gpu clip-corners-fix">
+            <div className="relative w-full mb-4 shadow-xl rounded-3xl shrink-0 overflow-hidden isolate transform-gpu clip-corners-fix flex flex-col min-h-[205px] sm:min-h-[268px] lg:min-h-[278px]">
               {/* Semantic Responsive Hero LCP Image */}
               <picture className="pointer-events-none select-none">
                 <source
@@ -178,81 +178,47 @@ const Home = () => {
                 />
               </picture>
               {/* Premium Gradient Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-tr from-[#123b63]/95 via-[#123b63]/70 to-black/30 rounded-3xl pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-tr from-[#0b2540]/95 via-[#123b63]/75 to-[#0f172a]/35 rounded-3xl pointer-events-none" />
 
-              <div className="relative z-10 px-5 sm:px-6 py-4 sm:py-5 flex flex-col h-full justify-between">
+              <div className="relative z-10 flex-1 px-5 sm:px-7 py-5 sm:py-6 flex flex-col justify-between gap-6 sm:gap-9">
                 {/* Government Logo + Information */}
-                <div className="flex items-center gap-3 pb-3 border-b border-white/15">
+                <div className="flex items-center gap-3.5 pb-3.5 border-b border-white/15">
                   <EmblemImage
                     width="32"
                     height="40"
                     alt="MPLADS Risk Monitor"
-                    className="w-8 h-10 object-contain drop-shadow-sm"
+                    className="w-8 h-10 object-contain drop-shadow-sm shrink-0"
                   />
-                  <div className="text-white leading-tight">
-                    <div className="flex items-center gap-2">
-                      <p className="text-[10px] sm:text-[11px] uppercase tracking-widest text-slate-200 font-bold">
-                        Smart India Hackathon 2026
-                      </p>
-                      <span className="text-white/40 text-[9px]">•</span>
-                      <span className="text-[10px] font-semibold text-cyan-300 uppercase tracking-wider">
-                        Independent Prototype
-                      </span>
+                  <div className="text-white">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-body text-[0.6875rem] tracking-[0.06em] uppercase text-slate-200/90">
+                      <span className="font-semibold">Smart India Hackathon 2026</span>
+                      <span className="text-white/35" aria-hidden="true">·</span>
+                      <span className="font-medium text-cyan-200">Independent Prototype</span>
                     </div>
-                    <p className="font-semibold text-xs sm:text-[13px] text-white tracking-tight mt-0.5">
+                    <p className="font-semibold text-[0.8125rem] sm:text-[0.875rem] text-white tracking-[-0.01em] leading-snug mt-0.5">
                       Public Data-Driven MPLADS Monitoring Framework
                     </p>
                   </div>
                 </div>
 
                 {/* Scheme Identity & Headline */}
-                <div className="my-2.5 sm:my-4">
-                  <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-cyan-300 block mb-1">
+                <div className="pt-2">
+                  <p className="font-body text-[0.75rem] sm:text-[0.8125rem] font-medium tracking-[0.015em] text-cyan-200/95 mb-2">
                     Member of Parliament Local Area Development Scheme (MPLADS)
-                  </span>
+                  </p>
 
-                  <h1 className="font-extrabold text-2xl sm:text-3xl lg:text-[28px] text-white leading-tight tracking-tight drop-shadow-md">
-                    Connecting Public Funds to{" "}
-                    <span className="text-cyan-300 relative inline-block">
+                  <h1 className="text-[clamp(1.375rem,1.05rem+1.25vw,1.875rem)] font-bold text-white leading-[1.15] tracking-[-0.025em] drop-shadow-sm">
+                    Connecting Public Funds to{' '}
+                    <span className="font-serif italic font-normal text-cyan-100 tracking-[-0.01em]">
                       Public Impact
-                      <span className="absolute -bottom-1 left-0 w-full h-[2.5px] bg-cyan-400 rounded-full opacity-90" />
                     </span>
                   </h1>
 
-                  <p className="hidden sm:inline font-normal mt-2 sm:mt-2.5 text-xs text-slate-200 leading-relaxed max-w-xl">
+                  <p className="hidden sm:block font-body font-normal mt-3.5 text-[0.8125rem] sm:text-[0.875rem] text-slate-100/90 leading-[1.6] tracking-[0.005em] max-w-[54ch]">
                     Independent prototype demonstrating data-driven risk surveillance,
                     fund utilization analytics, and heuristic audit indicators across 543 Parliamentary
                     Constituencies using public data.
                   </p>
-                </div>
-
-                {/* Statutory Key Facts Strip - Hidden on mobile so image is not excessively cropped */}
-                <div className="hidden sm:flex pt-2.5 border-t border-white/15 flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-200">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                    <span className="text-slate-300">
-                      Statutory Allocation:
-                    </span>
-                    <span className="font-semibold text-white tabular-nums">
-                      ₹5.00 Cr / MP
-                    </span>
-                  </div>
-                  <span className="text-white/30 hidden sm:inline">•</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    <span className="text-slate-300">Coverage:</span>
-                    <span className="font-semibold text-white">
-                      543 Constituencies
-                    </span>
-                  </div>
-                  <span className="text-white/30 hidden sm:inline">•</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                    <span className="text-slate-300">Scheme Nature:</span>
-                    <span className="font-semibold text-white">
-                      Non-Lapsable Fund
-                    </span>
-                  </div>
                 </div>
               </div>
             </div>
@@ -336,9 +302,9 @@ const Home = () => {
           {/* Right Column: GIS Map Container */}
           <div
             id="geospatial-map"
-            className="w-full lg:w-[50%] py-4 lg:pl-6 flex flex-col items-start"
+            className="w-full lg:w-[50%] py-4 lg:pl-6 flex flex-col"
           >
-            <div className="w-full border-b border-slate-200 pb-2 mb-3">
+            <div className="w-full border-b border-slate-200 pb-2 mb-2 shrink-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#123b63]">
                 National Interactive Map
               </span>
@@ -352,12 +318,12 @@ const Home = () => {
               ref={mapContainerRef}
               onMouseEnter={() => !mapMounted && setMapMounted(true)}
               onTouchStart={() => !mapMounted && setMapMounted(true)}
-              className="relative z-10 w-full h-[360px] sm:h-[440px] lg:h-[640px] overflow-hidden mt-3 sm:mt-5"
+              className="relative z-10 w-full flex flex-col min-h-[460px] sm:min-h-[540px] lg:h-auto lg:flex-1 lg:min-h-[680px] mt-1"
             >
               {mapMounted ? (
                 <Suspense
                   fallback={
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-600">
+                    <div className="w-full flex-1 flex flex-col items-center justify-center bg-slate-50 text-slate-600">
                       <div className="w-8 h-8 border-2 border-[#123b63] border-t-transparent rounded-full animate-spin"></div>
                       <p className="text-xs font-medium text-slate-600 mt-3">
                         Loading Geospatial Data...
@@ -377,7 +343,7 @@ const Home = () => {
                   type="button"
                   onClick={() => setMapMounted(true)}
                   aria-label="Load interactive national constituency risk map"
-                  className="w-full h-full flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
+                  className="w-full flex-1 flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
                 >
                   <div className="w-8 h-8 border-2 border-[#123b63] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" aria-hidden="true" />
                   <span className="text-xs font-medium text-slate-700 mt-3">
