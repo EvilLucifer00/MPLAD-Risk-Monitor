@@ -124,4 +124,17 @@ describe('Map Filters, Accessible Directory, Legend & Details Panel', () => {
       screen.queryByRole('region', { name: /Constituency Risk Details: SHIMOGA/i })
     ).not.toBeInTheDocument();
   });
+
+  it('shows 10 items per page on desktop and 5 items per page on mobile viewports', () => {
+    window.innerWidth = 1280;
+    const { unmount } = render(<AccessibleConstituencyList />);
+    expect(screen.getByText(/Showing 1–10 of/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Inspect risk details for/i })).toHaveLength(10);
+    unmount();
+
+    window.innerWidth = 390;
+    render(<AccessibleConstituencyList />);
+    expect(screen.getByText(/Showing 1–5 of/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Inspect risk details for/i })).toHaveLength(5);
+  });
 });

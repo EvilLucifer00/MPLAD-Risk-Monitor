@@ -45,10 +45,32 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .font-body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
   /* High-DPI Edge Sharpness for Emblems & Badges */
   img[src*="emblem"], picture img {
     image-rendering: -webkit-optimize-contrast;
     image-rendering: high-quality;
+  }
+
+  /* WCAG 2.5.5 + Mobile-Native touch ergonomics for interactive controls */
+  button, [role="button"] {
+    touch-action: manipulation;
+  }
+
+  .touch-target {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  @media (pointer: coarse) {
+    .touch-target {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+    }
   }
 }
 

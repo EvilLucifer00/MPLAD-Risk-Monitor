@@ -78,6 +78,7 @@ const RiskMap = ({ searchTerm, filterState, filterRisk, setStatesList }) => {
 
   const mapRef = useRef();
   const geoJsonRef = useRef();
+  const indiaBoundsRef = useRef(null);
   const styleFeatureRef = useRef();
   const selectedConstituencyRef = useRef(selectedConstituency);
 
@@ -131,9 +132,16 @@ const RiskMap = ({ searchTerm, filterState, filterRisk, setStatesList }) => {
     setSelectedConstituency(null);
     const map = mapRef.current;
     if (map) {
-      if (prefersReducedMotion) {
+      if (indiaBoundsRef.current?.isValid?.() && typeof map.flyToBounds === 'function') {
+        map.flyToBounds(indiaBoundsRef.current, {
+          paddingTopLeft: [8, 8],
+          paddingBottomRight: [8, 12],
+          duration: prefersReducedMotion ? 0 : 0.8,
+          animate: !prefersReducedMotion,
+        });
+      } else if (prefersReducedMotion && typeof map.setView === 'function') {
         map.setView(initialCenter, initialZoom, { animate: false });
-      } else {
+      } else if (typeof map.flyTo === 'function') {
         map.flyTo(initialCenter, initialZoom, { duration: 0.8, easeLinearity: 0.25 });
       }
     }
@@ -184,16 +192,34 @@ const RiskMap = ({ searchTerm, filterState, filterRisk, setStatesList }) => {
     };
   }, []);
 
-  // Recompute map container sizing when switching back from accessible directory view
+  // Fit Leaflet viewport to the full India GeoJSON bounds once loaded so no edge is cropped
   useEffect(() => {
-    if (viewMode === 'map' && mapRef.current) {
-      const id = setTimeout(() => {
-        mapRef.current?.invalidateSize({ animate: false });
-      }, 50);
-      return () => clearTimeout(id);
-    }
-    return undefined;
-  }, [viewMode]);
+    if (viewMode !== 'map' || !geoData) return undefined;
+    const id = setTimeout(() => {
+      const map = mapRef.current;
+      const group = geoJsonRef.current;
+      if (
+        map &&
+        group &&
+        typeof map.invalidateSize === 'function' &&
+        typeof group.getBounds === 'function'
+      ) {
+        map.invalidateSize({ animate: false });
+        const bounds = group.getBounds();
+        if (bounds?.isValid?.()) {
+          indiaBoundsRef.current = bounds;
+          if (!selectedConstituencyRef.current && typeof map.fitBounds === 'function') {
+            map.fitBounds(bounds, {
+              paddingTopLeft: [8, 8],
+              paddingBottomRight: [8, 12],
+              animate: false,
+            });
+          }
+        }
+      }
+    }, 60);
+    return () => clearTimeout(id);
+  }, [viewMode, geoData]);
 
   // Reset map selection when clicking on empty map background
   useEffect(() => {
@@ -373,124 +399,132 @@ const RiskMap = ({ searchTerm, filterState, filterRisk, setStatesList }) => {
         initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full h-full relative"
+        className="w-full flex-1 min-h-0 h-full relative flex flex-col"
       >
-      {/* Top-left Accessible Mode Switcher & Reset Control */}
-      <div
-        className="absolute top-2 left-2 z-[1200] flex items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg p-1 shadow-xs"
-        role="group"
-        aria-label="Constituency explorer view mode"
-      >
-        <button
-          type="button"
-          onClick={() => setViewMode('map')}
-          aria-pressed={viewMode === 'map'}
-          className={`px-2.5 py-1 min-h-[26px] rounded text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] ${
-            viewMode === 'map'
-              ? 'bg-[#123b63] text-white'
-              : 'text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          Map View
-        </button>
-        <button
-          type="button"
-          onClick={() => setViewMode('directory')}
-          aria-pressed={viewMode === 'directory'}
-          className={`px-2.5 py-1 min-h-[26px] rounded text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] ${
-            viewMode === 'directory'
-              ? 'bg-[#123b63] text-white'
-              : 'text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          Accessible List
-        </button>
-      </div>
-
-      {viewMode === 'directory' ? (
-        <div className="w-full h-full pt-12">
-          <AccessibleConstituencyList
-            searchTerm={searchTerm}
-            filterState={filterState}
-            filterRisk={filterRisk}
-            hoveredRiskLevel={hoveredRiskLevel}
-            selectedConstituency={selectedConstituency}
-            onSelectConstituency={(item) => setSelectedConstituency(item)}
-          />
+        {/* Top Mode Switcher Bar — Positioned cleanly above the map canvas & list viewport */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2.5">
+          <div
+            className="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-xs"
+            role="group"
+            aria-label="Constituency explorer view mode"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('map')}
+              aria-pressed={viewMode === 'map'}
+              className={`touch-target px-3 py-1.5 min-h-[32px] rounded-md text-xs font-semibold transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] ${
+                viewMode === 'map'
+                  ? 'bg-[#123b63] text-white shadow-2xs'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              Map View
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('directory')}
+              aria-pressed={viewMode === 'directory'}
+              className={`touch-target px-3 py-1.5 min-h-[32px] rounded-md text-xs font-semibold transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63] ${
+                viewMode === 'directory'
+                  ? 'bg-[#123b63] text-white shadow-2xs'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              Accessible List
+            </button>
+          </div>
+          <span className="hidden sm:inline text-[11px] text-slate-600 font-medium">
+            {viewMode === 'map'
+              ? 'Select a constituency on the map to inspect risk'
+              : 'Keyboard-navigable constituency risk directory'}
+          </span>
         </div>
-      ) : (
-        <>
-          {isLoading && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-700"
-            >
-              <div className="w-7 h-7 border-2 border-[#123b63] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
-              <p className="text-xs font-medium mt-3">Loading constituency boundaries...</p>
-            </div>
-          )}
 
-          {isError && !geoData && (
-            <div
-              role="alert"
-              className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-700 p-6 text-center"
-            >
-              <p className="text-sm font-semibold text-slate-900">Unable to load constituency boundary map</p>
-              <p className="text-xs text-slate-600 mt-1 mb-3">
-                You can switch to the Accessible List above or retry fetching the geospatial boundaries.
-              </p>
-              <button
-                type="button"
-                onClick={() => refetch()}
-                className="px-3.5 py-2 rounded-lg bg-[#123b63] text-white text-xs font-semibold hover:bg-[#0c2a47] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
-              >
-                Retry Loading Map
-              </button>
-            </div>
-          )}
+        {/* Explorer Content Viewport (Map or Accessible Directory + Details Panel) */}
+        <div className="flex-1 min-h-0 relative flex flex-col">
+          {viewMode === 'directory' ? (
+            <AccessibleConstituencyList
+              searchTerm={searchTerm}
+              filterState={filterState}
+              filterRisk={filterRisk}
+              hoveredRiskLevel={hoveredRiskLevel}
+              selectedConstituency={selectedConstituency}
+              onSelectConstituency={(item) => setSelectedConstituency(item)}
+            />
+          ) : (
+            <div className="relative w-full h-[420px] sm:h-[500px] lg:h-auto lg:flex-1 overflow-hidden">
+              {isLoading && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-700"
+                >
+                  <div className="w-7 h-7 border-2 border-[#123b63] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+                  <p className="text-xs font-medium mt-3">Loading constituency boundaries...</p>
+                </div>
+              )}
 
-          {!isLoading && !isError && (
-            <>
-              <MapContainer
-                center={initialCenter}
-                zoom={initialZoom}
-                zoomSnap={0.2}
-                zoomDelta={0.2}
-                style={{ height: '100%', width: '100%', background: 'transparent' }}
-                zoomControl={false}
-                attributionControl={false}
-                preferCanvas={true}
-                ref={mapRef}
-              >
-                <ZoomControl position="bottomleft" />
+              {isError && !geoData && (
+                <div
+                  role="alert"
+                  className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-700 p-6 text-center"
+                >
+                  <p className="text-sm font-semibold text-slate-900">Unable to load constituency boundary map</p>
+                  <p className="text-xs text-slate-600 mt-1 mb-3">
+                    You can switch to the Accessible List above or retry fetching the geospatial boundaries.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => refetch()}
+                    className="px-3.5 py-2 rounded-lg bg-[#123b63] text-white text-xs font-semibold hover:bg-[#0c2a47] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#123b63]"
+                  >
+                    Retry Loading Map
+                  </button>
+                </div>
+              )}
 
-                {geoData && (
-                  <GeoJSON
-                    key="india-geojson"
-                    data={geoData}
-                    style={styleFeature}
-                    onEachFeature={onEachFeature}
-                    ref={geoJsonRef}
+              {!isLoading && !isError && (
+                <>
+                  <MapContainer
+                    center={initialCenter}
+                    zoom={initialZoom}
+                    zoomSnap={0.1}
+                    zoomDelta={0.2}
+                    style={{ height: '100%', width: '100%', background: 'transparent' }}
+                    zoomControl={false}
+                    attributionControl={false}
+                    preferCanvas={true}
+                    ref={mapRef}
+                  >
+                    <ZoomControl position="bottomleft" />
+
+                    {geoData && (
+                      <GeoJSON
+                        key="india-geojson"
+                        data={geoData}
+                        style={styleFeature}
+                        onEachFeature={onEachFeature}
+                        ref={geoJsonRef}
+                      />
+                    )}
+                  </MapContainer>
+
+                  <RiskLegend
+                    onHoverLevel={setHoveredRiskLevel}
+                    hoveredRiskLevel={hoveredRiskLevel}
                   />
-                )}
-              </MapContainer>
-
-              <RiskLegend
-                onHoverLevel={setHoveredRiskLevel}
-                hoveredRiskLevel={hoveredRiskLevel}
-              />
-            </>
+                </>
+              )}
+            </div>
           )}
-        </>
-      )}
 
-      {selectedConstituency && (
-        <ConstituencyPanel
-          data={selectedConstituency}
-          onClose={handleClosePanel}
-        />
-      )}
+          {selectedConstituency && (
+            <ConstituencyPanel
+              data={selectedConstituency}
+              onClose={handleClosePanel}
+            />
+          )}
+        </div>
       </motion.div>
     </MotionConfig>
   );
